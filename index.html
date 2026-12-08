@@ -218,6 +218,10 @@ input[type=range]:disabled { opacity: .4; }
 .check span small { display: block; color: var(--muted); font-size: 12px; }
 .tally { display: flex; justify-content: space-between; gap: 10px; font-size: 13px; padding: 10px 0 12px; border-top: 1px solid var(--line); color: var(--muted); }
 .tally b { color: var(--ink); font-family: var(--font-data); font-weight: 500; }
+.langue { display: inline-flex; align-items: center; gap: 2px; padding-left: 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--muted); cursor: pointer; }
+.langue:focus-within { border-color: var(--accent); }
+.langue select { border: 0; background: transparent; color: var(--ink); font: inherit; font-size: 13px; padding: 6px 6px 6px 2px; cursor: pointer; }
+.langue select:focus { outline: none; }
 select.canton { padding: 6px 8px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font-size: 13px; }
 
 /* Verdict */
@@ -433,6 +437,10 @@ header.top { justify-content: flex-end; }
   .wz-top { flex-direction: column; align-items: flex-start; gap: 6px; }
   .wz-top > #wz-brand { width: 100%; min-width: 0; }
   .wz-side h1 { font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .wz-top { position: relative; padding-right: 78px; }   /* place du menu des langues */
+  .wz-top > .langue { position: absolute; top: 0; right: 0; background: transparent; border-color: var(--side-line); color: var(--side-muted); }
+  .wz-top > .langue select { color: var(--side-ink); }
+  .wz-top > .langue option { color: #15191E; }
   .wz-count { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
   .wz-steps, .wz-live { display: none; }
   .wz-prog { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; width: 100%; }   /* une barrette par étape, toute la largeur */
@@ -469,11 +477,13 @@ const LANGUES = ["fr", "de", "en"], LANGUE_MEMO = "simu-hypo-ch-langue";
 const LANGUE_NOMS = { fr: "Français", de: "Deutsch", en: "English" };   // chacune dans sa langue, jamais traduits
 const LANGUE_LOCALE = { fr: "fr-CH", de: "de-CH", en: "en-GB" };
 const langueDispo = l => l === "fr" || (LANGUES.includes(l) && !!window.SIMU_CONFIG?.langues?.[l]);
-// Langue de la page : ?lang= d'abord, puis le choix gardé dans le navigateur, sinon le français
+// Langue de la page : celle du navigateur (sa langue principale), sauf si une autre a été choisie dans le menu
+// (gardée dans le localStorage) ; si aucune des deux n'est proposée, le français
 const LANGUE = (() => {
   let memo = null;
   try { memo = localStorage.getItem(LANGUE_MEMO); } catch (e) {}
-  return [new URLSearchParams(location.search).get("lang"), memo].find(langueDispo) || "fr";
+  const nav = String(navigator.language || "").slice(0, 2).toLowerCase();
+  return [memo, nav].find(langueDispo) || "fr";
 })();
 document.documentElement.lang = LANGUE;
 // Clés comparées sans espaces insécables (le code en met avant « % », le fichier de traduction n'a pas à le faire)
@@ -783,16 +793,19 @@ if (LANGUE !== "fr") {
 {
   const dispo = LANGUES.filter(langueDispo);
   if (dispo.length > 1) {
-    document.querySelector(".top-actions").insertAdjacentHTML("afterbegin", `<select id="langue" class="canton langue" aria-label="${tr("Langue")}" title="${tr("Langue")}">${dispo.map(l => `<option value="${l}"${l === LANGUE ? " selected" : ""}>${l.toUpperCase()}</option>`).join("")}</select>`);
+    // Tout à droite des boutons, avec un globe
+    document.querySelector(".top-actions").insertAdjacentHTML("beforeend", `<label class="langue" title="${tr("Langue")}"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg><select id="langue" aria-label="${tr("Langue")}">${dispo.map(l => `<option value="${l}"${l === LANGUE ? " selected" : ""}>${l.toUpperCase()}</option>`).join("")}</select></label>`);
     document.getElementById("langue").addEventListener("change", e => {
       const l = e.target.value;
       let memo = false;
       try { localStorage.setItem(LANGUE_MEMO, l); memo = localStorage.getItem(LANGUE_MEMO) === l; } catch (err) {}
-      if (!memo && !confirm(tr("Votre navigateur ne garde pas les données : la saisie en cours sera perdue. Changer de langue ?"))) { e.target.value = LANGUE; return; }
-      const u = new URL(location.href);
-      if (memo) u.searchParams.delete("lang"); else u.searchParams.set("lang", l);
-      if (u.href === location.href) location.reload(); else location.replace(u.href);
+      if (!memo) { e.target.value = LANGUE; return; }   // navigateur sans stockage : la langue ne peut pas changer
+      location.reload();
     });
+    // Téléphone : les boutons prennent toute la ligne, le menu passe en haut à droite du bandeau
+    const lab = document.querySelector("label.langue"), mq = matchMedia("(max-width: 900px)");
+    const place = () => (mq.matches ? document.querySelector(".wz-top") : document.querySelector(".top-actions")).append(lab);
+    place(); mq.addEventListener("change", place);
   }
   // Traduction : le français fait foi
   if (LANGUE !== "fr" && TXT.avertissementLangue) {

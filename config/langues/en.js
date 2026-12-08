@@ -135,7 +135,6 @@ SIMU_CONFIG.langues.en = {
     // En-tête, barre de gauche, boutons
     "Simulateur hypothécaire suisse": "Swiss mortgage simulator",
     "Langue": "Language",
-    "Votre navigateur ne garde pas les données : la saisie en cours sera perdue. Changer de langue ?": "Your browser does not keep data: your current input will be lost. Change language?",
     "Étapes": "Steps",
     "En direct": "Live",
     "Effort": "Ratio",
