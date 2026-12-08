@@ -34,7 +34,16 @@ Les valeurs réglables sont dans le dossier [`config/`](config/), un fichier par
 - [`cantons.js`](config/cantons.js) : frais d'achat en % et allocations familiales ;
 - [`geneve.js`](config/geneve.js) : barème genevois des frais d'achat et Casatax (montants revus chaque année au 1er mars) ;
 - [`curseurs.js`](config/curseurs.js) : bornes des curseurs.
-- [`textes.js`](config/textes.js) : textes explicatifs (titre, bulles (i), règles appliquées, avertissement du PDF), en texte simple. C'est leur seule source : sans ce fichier, ces textes n'apparaissent pas.
+- [`langues/fr.js`](config/langues/fr.js) : textes explicatifs (titre, étapes, bulles (i), règles appliquées, avertissement du PDF), en texte simple. C'est leur seule source : sans ce fichier, ces textes n'apparaissent pas.
+- [`langues/de.js`](config/langues/de.js) et [`langues/en.js`](config/langues/en.js) : traductions allemande et anglaise.
+
+## Langues
+
+La page existe en français, en allemand et en anglais (menu FR / DE / EN en haut à droite). Le choix est gardé dans le navigateur ; `?lang=de` ou `?lang=en` dans l'adresse ouvre directement une langue. Changer de langue garde la saisie.
+
+Le français est la langue source et fait foi : en allemand et en anglais, un bandeau et le PDF le rappellent. Chaque fichier de traduction reprend les textes explicatifs de `fr.js`, puis, dans sa section `interface`, les phrases de la page : la phrase française exacte à gauche, sa traduction à droite. Une phrase sans traduction s'affiche en français. Pour retirer une langue, supprimez son fichier et sa ligne dans `configs.js`.
+
+Les traductions n'ont pas été relues par un traducteur ni par un juriste.
 
 Modifiez un fichier en local ou directement sur GitHub, puis rechargez la page. Les nouvelles valeurs d'exemple ne remplacent pas les chiffres déjà saisis dans un navigateur : cliquez « Réinitialiser » pour les voir. Si un fichier manque, la page utilise ses propres valeurs par défaut.
 

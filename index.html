@@ -458,7 +458,38 @@ header.top { justify-content: flex-end; }
 <script src="config/configs.js"></script>
 <script>
 // Charge chaque fichier listé dans config/configs.js, dans l'ordre
-(window.SIMU_CONFIG_FICHIERS || []).forEach(n => { if (/^[a-z0-9-]+$/.test(n)) document.write('<script src="config/' + n + '.js"><\/script>'); });
+(window.SIMU_CONFIG_FICHIERS || []).forEach(n => { if (/^[a-z0-9-]+(\/[a-z0-9-]+)?$/.test(n)) document.write('<script src="config/' + n + '.js"><\/script>'); });
+</script>
+<script>
+/* ---------- Langues ---------- */
+// Le français est la source : les phrases sont écrites en français dans la page et le code. config/langues/de.js et en.js
+// donnent leur traduction (section « interface », la phrase française comme clé) et traduisent les textes explicatifs.
+// Une phrase sans traduction reste en français.
+const LANGUES = ["fr", "de", "en"], LANGUE_MEMO = "simu-hypo-ch-langue";
+const LANGUE_NOMS = { fr: "Français", de: "Deutsch", en: "English" };   // chacune dans sa langue, jamais traduits
+const LANGUE_LOCALE = { fr: "fr-CH", de: "de-CH", en: "en-GB" };
+const langueDispo = l => l === "fr" || (LANGUES.includes(l) && !!window.SIMU_CONFIG?.langues?.[l]);
+// Langue de la page : ?lang= d'abord, puis le choix gardé dans le navigateur, sinon le français
+const LANGUE = (() => {
+  let memo = null;
+  try { memo = localStorage.getItem(LANGUE_MEMO); } catch (e) {}
+  return [new URLSearchParams(location.search).get("lang"), memo].find(langueDispo) || "fr";
+})();
+document.documentElement.lang = LANGUE;
+// Clés comparées sans espaces insécables (le code en met avant « % », le fichier de traduction n'a pas à le faire)
+const sansNbsp = k => k.replace(/ /g, " ");
+const DICO = LANGUE === "fr" ? {} : Object.fromEntries(Object.entries(window.SIMU_CONFIG.langues[LANGUE].interface || {}).map(([k, v]) => [sansNbsp(k), v]));
+// Phrase traduite ; {0}, {1}… sont remplacés par les valeurs données
+function tr(fr, ...vals) {
+  if (fr == null) return fr;
+  const v = LANGUE === "fr" ? fr : DICO[sansNbsp(fr)] ?? fr;
+  return vals.length ? v.replace(/\{(\d+)\}/g, (m, i) => vals[i] ?? m) : v;
+}
+// Gabarit traduit : TL`Prix ${x} du prix` cherche « Prix {0} du prix » dans la traduction
+function TL(parts, ...vals) {
+  if (LANGUE === "fr") return parts.reduce((a, p, i) => a + vals[i - 1] + p);
+  return tr(parts.reduce((a, p, i) => a + "{" + (i - 1) + "}" + p), ...vals);
+}
 </script>
 <script>
 {
@@ -479,10 +510,10 @@ header.top { justify-content: flex-end; }
   <ol class="wz-steps" id="wz-steps"></ol>
   <div class="wz-prog" id="wz-prog"></div>
   <div class="wz-live" aria-live="polite">
-    <div class="wz-k">En direct <span class="pill ok" id="wz-pill">Finançable</span></div>
-    <div><span>Effort</span><b id="wz-effort">–</b></div>
-    <div><span>Prix maximum</span><b id="wz-pmax">–</b></div>
-    <div><span>Fonds propres nets</span><b id="wz-eq">–</b></div>
+    <div class="wz-k"><span data-t>En direct</span> <span class="pill ok" id="wz-pill">Finançable</span></div>
+    <div><span data-t>Effort</span><b id="wz-effort">–</b></div>
+    <div><span data-t>Prix maximum</span><b id="wz-pmax">–</b></div>
+    <div><span data-t>Fonds propres nets</span><b id="wz-eq">–</b></div>
   </div>
 </aside>
 <main class="wz-main">
@@ -496,11 +527,11 @@ header.top { justify-content: flex-end; }
       </div>
     </div>
     <div class="top-actions">
-      <span class="example" id="exampleTag">Chiffres d'exemple</span>
+      <span class="example" id="exampleTag" data-t>Chiffres d'exemple</span>
       <select id="canton" class="canton"></select>
-      <button class="btn" id="import" type="button">Importer</button><input type="file" id="importFile" accept=".json,application/json" hidden>
-      <button class="btn primary" id="export" type="button" aria-haspopup="dialog" hidden>Exporter</button>
-      <button class="btn" id="reset" type="button">Réinitialiser</button>
+      <button class="btn" id="import" type="button" data-t>Importer</button><input type="file" id="importFile" accept=".json,application/json" hidden>
+      <button class="btn primary" id="export" type="button" aria-haspopup="dialog" hidden data-t>Exporter</button>
+      <button class="btn" id="reset" type="button" data-t>Réinitialiser</button>
       <button class="btn icon" id="t-simu" type="button" aria-controls="tab-simu" aria-pressed="true" aria-label="Ma simulation" title="Ma simulation"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg></button>
       <button class="btn icon" id="t-rates" type="button" aria-controls="tab-rates" aria-pressed="false" aria-label="Repères selon le prix" title="Repères selon le prix"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 16v-4"/><path d="M12 16V8"/><path d="M17 16v-7"/></svg></button>
     </div>
@@ -518,20 +549,20 @@ header.top { justify-content: flex-end; }
     <div class="summary">
       <div class="verdict" id="verdict">
         <div class="vhead">
-          <span class="pill ok" id="vpill">Finançable</span>
-          <div class="vprice"><div class="k">Prix d'achat</div><div class="v" id="vprice">–</div></div>
+          <span class="pill ok" id="vpill" data-t>Finançable</span>
+          <div class="vprice"><div class="k" data-t>Prix d'achat</div><div class="v" id="vprice">–</div></div>
         </div>
         <div class="vkeys">
-          <div><div class="k">Revenu retenu</div><div class="v" id="k-inc">–</div><small>par an</small></div>
-          <div><div class="k">Fortune investie</div><div class="v" id="k-eq">–</div><small id="k-eq-d"></small></div>
-          <div><div class="k">Charges réelles estimées</div><div class="v" id="k-real">–</div><small>par mois, amortissement compris</small></div>
+          <div><div class="k" data-t>Revenu retenu</div><div class="v" id="k-inc">–</div><small data-t>par an</small></div>
+          <div><div class="k" data-t>Fortune investie</div><div class="v" id="k-eq">–</div><small id="k-eq-d"></small></div>
+          <div><div class="k" data-t>Charges réelles estimées</div><div class="v" id="k-real">–</div><small data-t>par mois, amortissement compris</small></div>
         </div>
         <ul class="reasons" id="reasons"></ul>
         <div class="gauges">
-          <div class="gauge" id="g-ratio"><div class="gt"><span>Charges / revenu</span><span class="state"></span></div><div class="gv"></div><div class="track"><div class="fill"></div><div class="mark"></div></div></div>
-          <div class="gauge" id="g-eq"><div class="gt"><span>Fonds propres</span><span class="state"></span></div><div class="gv"></div><div class="track"><div class="fill"></div><div class="mark"></div></div></div>
-          <div class="gauge" id="g-hard"><div class="gt"><span>Fonds propres durs (hors 2<sup>e</sup> pilier)</span><span class="state"></span></div><div class="gv"></div><div class="track"><div class="fill"></div><div class="mark"></div></div></div>
-          <div class="gauge cashleft" id="g-cash"><div class="gt"><span>Fonds propres restants</span></div><div class="gv"></div><div class="track"><div class="fill"></div></div></div>
+          <div class="gauge" id="g-ratio"><div class="gt"><span data-t>Charges / revenu</span><span class="state"></span></div><div class="gv"></div><div class="track"><div class="fill"></div><div class="mark"></div></div></div>
+          <div class="gauge" id="g-eq"><div class="gt"><span data-t>Fonds propres</span><span class="state"></span></div><div class="gv"></div><div class="track"><div class="fill"></div><div class="mark"></div></div></div>
+          <div class="gauge" id="g-hard"><div class="gt"><span data-t>Fonds propres durs (hors 2<sup>e</sup> pilier)</span><span class="state"></span></div><div class="gv"></div><div class="track"><div class="fill"></div><div class="mark"></div></div></div>
+          <div class="gauge cashleft" id="g-cash"><div class="gt"><span data-t>Fonds propres restants</span></div><div class="gv"></div><div class="track"><div class="fill"></div></div></div>
         </div>
       </div>
     </div>
@@ -539,60 +570,60 @@ header.top { justify-content: flex-end; }
     <!-- SAISIE -->
     <div class="inputs">
       <section class="panel" id="usage">
-        <h2>Type d'achat</h2>
+        <h2 data-t>Type d'achat</h2>
         <div class="usage-choice" role="radiogroup" aria-label="Type d'achat">
-          <label class="opt"><input type="radio" name="usage" id="usage-main" value="main"><span><b>Résidence principale</b></span><button type="button" class="info" aria-expanded="false" aria-controls="info-usageMain" aria-label="Explication : résidence principale">i</button></label>
-          <label class="opt"><input type="radio" name="usage" id="usage-sec" value="sec"><span><b>Résidence secondaire</b></span><button type="button" class="info" aria-expanded="false" aria-controls="info-usageSec" aria-label="Explication : résidence secondaire">i</button></label>
+          <label class="opt"><input type="radio" name="usage" id="usage-main" value="main"><span><b data-t>Résidence principale</b></span><button type="button" class="info" aria-expanded="false" aria-controls="info-usageMain" aria-label="Explication : résidence principale">i</button></label>
+          <label class="opt"><input type="radio" name="usage" id="usage-sec" value="sec"><span><b data-t>Résidence secondaire</b></span><button type="button" class="info" aria-expanded="false" aria-controls="info-usageSec" aria-label="Explication : résidence secondaire">i</button></label>
         </div>
         <div class="infobox" id="info-usageMain" hidden></div>
         <div class="infobox" id="info-usageSec" hidden></div>
       </section>
       <details class="panel fold" id="menage" open>
         <summary>
-          <h2>Revenus <small id="t-income"></small></h2>
+          <h2><span data-t>Revenus</span> <small id="t-income"></small></h2>
           <span class="msum" id="m-sum"></span>
         </summary>
-        <p class="lead">Revenus bruts annuels, 13<sup>e</sup> salaire compris.</p>
+        <p class="lead" data-t>Revenus bruts annuels, 13<sup>e</sup> salaire compris.</p>
         <div class="duo people">
-          <div class="person"><h3><span class="pname" data-p="1">Personne 1</span><button type="button" class="pen" data-p="1" aria-label="Renommer Personne 1"><svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><path d="M11.5 1.8l2.7 2.7-8.6 8.6-3.4.7.7-3.4z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg></button></h3><div class="fields" id="f-p1"></div></div>
-          <div class="person p2"><h3><span class="pname" data-p="2">Personne 2</span><button type="button" class="pen" data-p="2" aria-label="Renommer Personne 2"><svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><path d="M11.5 1.8l2.7 2.7-8.6 8.6-3.4.7.7-3.4z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg></button><button type="button" class="rmp" id="rmP2" aria-label="Retirer la 2e personne" title="Retirer"><svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button></h3><div class="fields" id="f-p2"></div></div>
-          <button type="button" class="addp" id="addP2" hidden>+ Ajouter une 2e personne</button>
+          <div class="person"><h3><span class="pname" data-p="1" data-t>Personne 1</span><button type="button" class="pen" data-p="1" aria-label="Renommer Personne 1"><svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><path d="M11.5 1.8l2.7 2.7-8.6 8.6-3.4.7.7-3.4z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg></button></h3><div class="fields" id="f-p1"></div></div>
+          <div class="person p2"><h3><span class="pname" data-p="2" data-t>Personne 2</span><button type="button" class="pen" data-p="2" aria-label="Renommer Personne 2"><svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><path d="M11.5 1.8l2.7 2.7-8.6 8.6-3.4.7.7-3.4z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg></button><button type="button" class="rmp" id="rmP2" aria-label="Retirer la 2e personne" title="Retirer"><svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button></h3><div class="fields" id="f-p2"></div></div>
+          <button type="button" class="addp" id="addP2" hidden data-t>+ Ajouter une 2e personne</button>
         </div>
         <div class="fields" id="f-menage2"></div>
-        <label class="check" for="allocCount"><input type="checkbox" id="allocCount"><span>Compter les allocations familiales dans le revenu<small>Beaucoup de banques ne les retiennent pas, ou seulement en partie.</small></span></label>
-        <div class="tally"><span>Revenu retenu par la banque</span><b id="t-retenu">–</b></div>
+        <label class="check" for="allocCount"><input type="checkbox" id="allocCount"><span data-t>Compter les allocations familiales dans le revenu<small>Beaucoup de banques ne les retiennent pas, ou seulement en partie.</small></span></label>
+        <div class="tally"><span data-t>Revenu retenu par la banque</span><b id="t-retenu">–</b></div>
       </details>
 
       <details class="panel fold" id="fonds" open>
         <summary>
-          <h2>Fonds propres <small id="t-fp"></small></h2>
+          <h2><span data-t>Fonds propres</span> <small id="t-fp"></small></h2>
           <span class="msum msum-eq"><span class="split-bar" id="spbar2"></span><span class="split-legend" id="splg2"></span><span id="f-sum"></span></span>
         </summary>
-        <p class="lead">Fonds propres durs : tout sauf le 2<sup>e</sup> pilier (épargne, donation, vente d'un bien et 3<sup>e</sup> pilier). Les frais d'achat se paient en fonds propres durs, et il en faut au moins 10&nbsp;% du prix.</p>
+        <p class="lead" data-t>Fonds propres durs : tout sauf le 2<sup>e</sup> pilier (épargne, donation, vente d'un bien et 3<sup>e</sup> pilier). Les frais d'achat se paient en fonds propres durs, et il en faut au moins 10&nbsp;% du prix.</p>
         <div class="duo people">
-          <div class="person"><h3><span class="pname" data-p="1">Personne 1</span> <small id="t-eq1"></small></h3><div class="fields" id="f-eq1"></div></div>
-          <div class="person p2"><h3><span class="pname" data-p="2">Personne 2</span> <small id="t-eq2"></small></h3><div class="fields" id="f-eq2"></div></div>
+          <div class="person"><h3><span class="pname" data-p="1" data-t>Personne 1</span> <small id="t-eq1"></small></h3><div class="fields" id="f-eq1"></div></div>
+          <div class="person p2"><h3><span class="pname" data-p="2" data-t>Personne 2</span> <small id="t-eq2"></small></h3><div class="fields" id="f-eq2"></div></div>
         </div>
         <div class="split" aria-live="polite">
           <div class="split-row"><span id="sp1"></span><span id="sp2"></span></div>
           <div class="split-bar" id="spbar"></div>
           <div class="split-legend" id="splg"></div>
         </div>
-        <label class="check" for="married" id="marriedL"><input type="checkbox" id="married"><span>Mariés<small>Un seul taux d'impôt pour les retraits des deux. Sinon, un taux par personne.</small></span></label>
+        <label class="check" for="married" id="marriedL"><input type="checkbox" id="married"><span data-t>Mariés<small>Un seul taux d'impôt pour les retraits des deux. Sinon, un taux par personne.</small></span></label>
         <div class="fields" id="f-fp2"></div>
-        <div class="tally"><span>Fonds propres totaux · dont durs</span><b id="t-hard">–</b></div>
+        <div class="tally"><span data-t>Fonds propres totaux · dont durs</span><b id="t-hard">–</b></div>
       </details>
 
       <details class="panel fold" id="bien" open>
         <summary>
-          <h2>Le bien</h2>
+          <h2 data-t>Le bien</h2>
           <span class="msum" id="b-sum"></span>
         </summary>
-        <div class="field addrf" id="field-address"><label for="in-address">Adresse du bien</label><input id="in-address" class="addr" type="text" autocomplete="off" maxlength="160" placeholder="Rue et numéro, NPA localité"></div>
-        <div class="field wz-cantonf"><div class="frow"><label for="canton">Canton du bien</label><span class="ctl" id="wz-canton"></span></div></div>
+        <div class="field addrf" id="field-address"><label for="in-address" data-t>Adresse du bien</label><input id="in-address" class="addr" type="text" autocomplete="off" maxlength="160" placeholder="Rue et numéro, NPA localité"></div>
+        <div class="field wz-cantonf"><div class="frow"><label for="canton" data-t>Canton du bien</label><span class="ctl" id="wz-canton"></span></div></div>
         <div class="fields" id="f-bien"></div>
         <div class="field" id="field-feesGe" hidden>
-          <div class="frow"><span class="flabel">Frais d'achat (barème des notaires de Genève)</span><span class="seg" role="group" aria-label="Saisir les frais en"><button type="button" data-fm="pct">%</button><button type="button" data-fm="chf">CHF</button><button type="button" data-fm="ge" class="seg-ge" title="Barème des notaires de Genève">GE</button></span><b class="ge-total" id="ge-total">–</b></div>
+          <div class="frow"><span class="flabel" data-t>Frais d'achat (barème des notaires de Genève)</span><span class="seg" role="group" aria-label="Saisir les frais en"><button type="button" data-fm="pct">%</button><button type="button" data-fm="chf">CHF</button><button type="button" data-fm="ge" class="seg-ge" title="Barème des notaires de Genève">GE</button></span><b class="ge-total" id="ge-total">–</b></div>
           <p class="hint" id="casataxTxt"></p>
           <div class="fields" id="f-ced"></div>
           <div class="ge-detail" id="ge-detail"></div>
@@ -601,16 +632,16 @@ header.top { justify-content: flex-end; }
 
       <details class="panel fold" id="hyp" open>
         <summary>
-          <h2>Hypothèses bancaires</h2>
+          <h2 data-t>Hypothèses bancaires</h2>
           <span class="msum" id="h-sum"></span>
         </summary>
-        <p class="lead" id="hyp-lead">Valeurs usuelles. Chaque banque a ses propres curseurs.</p>
+        <p class="lead" id="hyp-lead" data-t>Valeurs usuelles. Chaque banque a ses propres curseurs.</p>
         <div class="duo" id="f-hyp"></div>
       </details>
 
       <section class="panel" id="reel">
-        <h2>Coût réel</h2>
-        <p class="lead">Le taux du marché sert au budget, pas au calcul de la banque.</p>
+        <h2 data-t>Coût réel</h2>
+        <p class="lead" data-t>Le taux du marché sert au budget, pas au calcul de la banque.</p>
         <div class="duo" id="f-real"></div>
       </section>
     </div>
@@ -618,9 +649,9 @@ header.top { justify-content: flex-end; }
     <!-- RÉSULTATS : détail -->
     <div class="details">
       <section class="panel">
-        <h2>Structure du financement <small id="t-ltv"></small></h2>
+        <h2><span data-t>Structure du financement</span> <small id="t-ltv"></small></h2>
         <div class="vent" id="vent">
-          <div class="frow"><span class="flabel">Fonds propres investis, par source</span><b class="apport-v" id="apport-v">–</b></div>
+          <div class="frow"><span class="flabel" data-t>Fonds propres investis, par source</span><b class="apport-v" id="apport-v">–</b></div>
           <div class="fields" id="f-vent"></div>
           <p class="hint" id="apport-h"></p>
         </div>
@@ -631,10 +662,10 @@ header.top { justify-content: flex-end; }
       </section>
 
       <section class="panel">
-        <h2>Charges</h2>
+        <h2 data-t>Charges</h2>
         <div class="tablewrap">
           <table class="costs">
-            <thead><tr><th></th><th>Calcul banque / an</th><th>Banque / mois</th><th>Réel / mois</th></tr></thead>
+            <thead><tr><th></th><th data-t>Calcul banque / an</th><th data-t>Banque / mois</th><th data-t>Réel / mois</th></tr></thead>
             <tbody id="costs"></tbody>
           </table>
         </div>
@@ -642,36 +673,36 @@ header.top { justify-content: flex-end; }
       </section>
 
       <section class="panel">
-        <h2>Prix et taux d'effort</h2>
-        <p class="lead">Ratio charges / revenu selon le prix d'achat, avec vos fonds propres actuels.</p>
+        <h2 data-t>Prix et taux d'effort</h2>
+        <p class="lead" data-t>Ratio charges / revenu selon le prix d'achat, avec vos fonds propres actuels.</p>
         <div class="chartwrap">
           <svg class="chart" id="chart" viewBox="0 0 640 300" role="img" aria-label="Taux d'effort en fonction du prix"></svg>
           <div class="ctip" id="ctip" hidden></div>
         </div>
         <div class="chart-legend" id="chartLegend"></div>
-        <p class="hint">Survolez ou touchez la courbe pour voir pourquoi la pente change.</p>
+        <p class="hint" data-t>Survolez ou touchez la courbe pour voir pourquoi la pente change.</p>
       </section>
 
       <section class="panel">
-        <h2>À discuter <small>recalculé en direct</small></h2>
-        <p class="lead">Calculé à partir de vos revenus et fonds propres actuels.</p>
-        <label class="lockbar" for="lockPrice"><input type="checkbox" id="lockPrice"> <span>Bloquer le prix sur le maximum finançable : le prix suit vos revenus et vos fonds propres.</span></label>
+        <h2 data-t>À discuter <small>recalculé en direct</small></h2>
+        <p class="lead" data-t>Calculé à partir de vos revenus et fonds propres actuels.</p>
+        <label class="lockbar" for="lockPrice"><input type="checkbox" id="lockPrice"> <span data-t>Bloquer le prix sur le maximum finançable : le prix suit vos revenus et vos fonds propres.</span></label>
         <div class="solve">
           <div class="srow">
-            <div class="sl">Prix maximum avec vos revenus et fonds propres</div><div class="sv" id="s-pmax">–</div><div class="sd" id="s-pmax-d"></div>
+            <div class="sl" data-t>Prix maximum avec vos revenus et fonds propres</div><div class="sv" id="s-pmax">–</div><div class="sd" id="s-pmax-d"></div>
           </div>
           <div class="srow">
-            <div class="sl">Revenu annuel minimum pour le bien actuel</div><div class="sv" id="s-inc">–</div><div class="sd" id="s-inc-d"></div>
+            <div class="sl" data-t>Revenu annuel minimum pour le bien actuel</div><div class="sv" id="s-inc">–</div><div class="sd" id="s-inc-d"></div>
           </div>
           <div class="srow">
-            <div class="sl">Fonds propres minimum pour le bien actuel (frais inclus)</div><div class="sv" id="s-eq">–</div><div class="sd" id="s-eq-d"></div>
+            <div class="sl" data-t>Fonds propres minimum pour le bien actuel (frais inclus)</div><div class="sv" id="s-eq">–</div><div class="sd" id="s-eq-d"></div>
           </div>
         </div>
       </section>
 
       <section class="panel">
         <details class="rules">
-          <summary>Règles appliquées et limites du modèle</summary>
+          <summary data-t>Règles appliquées et limites du modèle</summary>
           <ul id="rules-list"></ul>
         </details>
       </section>
@@ -685,10 +716,10 @@ header.top { justify-content: flex-end; }
 
   <div class="rates" id="tab-rates" hidden>
     <section class="panel">
-      <h2>Mensualités selon le prix <small>apport de 20 %</small></h2>
-      <p class="lead">Hypothèque de 80&nbsp;% du prix, sans lien avec vos revenus ni vos fonds propres. Les réglages ne servent qu'à ce graphique.</p>
+      <h2 data-t>Mensualités selon le prix <small>apport de 20 %</small></h2>
+      <p class="lead" data-t>Hypothèque de 80&nbsp;% du prix, sans lien avec vos revenus ni vos fonds propres. Les réglages ne servent qu'à ce graphique.</p>
       <details class="gset" id="rset" open>
-        <summary>Réglages <span class="gsum" id="rset-sum"></span></summary>
+        <summary><span data-t>Réglages</span> <span class="gsum" id="rset-sum"></span></summary>
         <div class="duo" id="f-rates"></div>
       </details>
       <div class="chartwrap">
@@ -699,10 +730,10 @@ header.top { justify-content: flex-end; }
       <p class="hint" id="rates-h"></p>
     </section>
     <section class="panel">
-      <h2>Fonds propres minimum selon le prix</h2>
-      <p class="lead">Ce qu'il faut apporter au minimum : 20&nbsp;% du prix plus les frais d'achat. Les réglages ne servent qu'à ce graphique.</p>
+      <h2 data-t>Fonds propres minimum selon le prix</h2>
+      <p class="lead" data-t>Ce qu'il faut apporter au minimum : 20&nbsp;% du prix plus les frais d'achat. Les réglages ne servent qu'à ce graphique.</p>
       <details class="gset" id="eset" open>
-        <summary>Réglages <span class="gsum" id="eset-sum"></span></summary>
+        <summary><span data-t>Réglages</span> <span class="gsum" id="eset-sum"></span></summary>
         <div class="duo" id="f-eqg"></div>
       </details>
       <div class="chartwrap">
@@ -716,30 +747,61 @@ header.top { justify-content: flex-end; }
 </div>
 
 <div class="mbar" id="mbar" aria-live="polite">
-  <span class="pill ok" id="m-pill">Finançable</span>
-  <span>Effort <b id="m-ratio">–</b></span>
-  <span>Max <b id="m-pmax">–</b></span>
-  <button type="button" class="pillbtn primary m-next" id="m-next">Suivant →</button>
+  <span class="pill ok" id="m-pill" data-t>Finançable</span>
+  <span><span data-t>Effort</span> <b id="m-ratio">–</b></span>
+  <span><span data-t>Max</span> <b id="m-pmax">–</b></span>
+  <button type="button" class="pillbtn primary m-next" id="m-next" data-t>Suivant →</button>
 </div>
 </main>
 </div>
 
-<div class="dropzone" id="dropzone" hidden><div>Déposez le fichier des données pour reprendre la simulation</div></div>
-<dialog class="jdlg" id="expdlg" aria-labelledby="expdlg-t"><h3 id="expdlg-t">Exporter</h3><p>Quel type de fichier ?</p>
+<div class="dropzone" id="dropzone" hidden><div data-t>Déposez le fichier des données pour reprendre la simulation</div></div>
+<dialog class="jdlg" id="expdlg" aria-labelledby="expdlg-t"><h3 id="expdlg-t" data-t>Exporter</h3><p data-t>Quel type de fichier ?</p>
   <div class="exp-choice">
-    <button type="button" class="exp-opt" id="exp-pdf"><b>PDF</b><small>Rapport de la simulation, à lire ou à imprimer.</small></button>
-    <button type="button" class="exp-opt" id="exp-json"><b>Données de la simulation</b><small>Toutes les données saisies (fichier .json). Pour les reprendre : « Importer », ou déposez le fichier sur la page.</small></button>
+    <button type="button" class="exp-opt" id="exp-pdf"><b>PDF</b><small data-t>Rapport de la simulation, à lire ou à imprimer.</small></button>
+    <button type="button" class="exp-opt" id="exp-json"><b data-t>Données de la simulation</b><small data-t>Toutes les données saisies (fichier .json). Pour les reprendre : « Importer », ou déposez le fichier sur la page.</small></button>
   </div>
-  <form method="dialog"><button class="btn" type="submit">Annuler</button></form></dialog>
+  <form method="dialog"><button class="btn" type="submit" data-t>Annuler</button></form></dialog>
 <dialog class="jdlg" id="jdlg" aria-labelledby="jdlg-t"><h3 id="jdlg-t"></h3><p id="jdlg-m"></p><form method="dialog"><button class="btn primary" type="submit">OK</button></form></dialog>
 
 <script>
 // Réglages lisibles dans le dossier config/ ; les valeurs écrites ici servent de repli si un fichier manque
 const CFG = window.SIMU_CONFIG || {};
-// Textes explicatifs : config/textes.js est leur seule source (sans ce fichier, pas de titre, de bulles (i) ni de règles)
-const TXT = CFG.textes || {};
+// Textes explicatifs : config/langues/fr.js est leur source (sans ce fichier, pas de titre, de bulles (i) ni de règles) ;
+// dans une autre langue, chaque texte traduit remplace le français, un texte absent reste en français
+const TXT = (() => {
+  const fr = CFG.langues?.fr || {}, l = LANGUE === "fr" ? {} : CFG.langues[LANGUE] || {};
+  return { ...fr, ...l, aide: { ...fr.aide, ...l.aide } };
+})();
+// Textes fixes de la page (marqués data-t) et libellés d'accessibilité : traduits au chargement
+if (LANGUE !== "fr") {
+  document.querySelectorAll("[data-t]").forEach(el => { const k = el.innerHTML.trim().replace(/\s+/g, " "); if (DICO[k] != null) el.innerHTML = DICO[k]; });
+  for (const a of ["aria-label", "title", "placeholder"]) document.querySelectorAll(`[${a}]`).forEach(el => { const v = el.getAttribute(a); if (DICO[v] != null) el.setAttribute(a, DICO[v]); });
+}
+// Menu des langues (seulement celles dont le fichier est chargé). La saisie est gardée dans le navigateur :
+// changer de langue recharge simplement la page.
+{
+  const dispo = LANGUES.filter(langueDispo);
+  if (dispo.length > 1) {
+    document.querySelector(".top-actions").insertAdjacentHTML("afterbegin", `<select id="langue" class="canton langue" aria-label="${tr("Langue")}" title="${tr("Langue")}">${dispo.map(l => `<option value="${l}"${l === LANGUE ? " selected" : ""}>${l.toUpperCase()}</option>`).join("")}</select>`);
+    document.getElementById("langue").addEventListener("change", e => {
+      const l = e.target.value;
+      let memo = false;
+      try { localStorage.setItem(LANGUE_MEMO, l); memo = localStorage.getItem(LANGUE_MEMO) === l; } catch (err) {}
+      if (!memo && !confirm(tr("Votre navigateur ne garde pas les données : la saisie en cours sera perdue. Changer de langue ?"))) { e.target.value = LANGUE; return; }
+      const u = new URL(location.href);
+      if (memo) u.searchParams.delete("lang"); else u.searchParams.set("lang", l);
+      if (u.href === location.href) location.reload(); else location.replace(u.href);
+    });
+  }
+  // Traduction : le français fait foi
+  if (LANGUE !== "fr" && TXT.avertissementLangue) {
+    const n = document.createElement("p"); n.className = "note"; n.id = "langueNote"; n.textContent = TXT.avertissementLangue;
+    document.querySelector("header.top").after(n);
+  }
+}
 // Mise en forme des textes simples : **gras**, 1er / 2e en exposant, espaces insécables (avant % et « ans », après 1er / 2e)
-const fmtTxt = t => String(t).replace(/[&<>]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]))
+const fmtTxt = t => LANGUE !== "fr" ? String(t).replace(/[&<>]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c])).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>") : String(t).replace(/[&<>]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]))
   .replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/\b1er\b/g, "1<sup>er</sup>").replace(/\b(\d+)e\b/g, "$1<sup>e</sup>").replace(/ %/g, "&nbsp;%")
   .replace(/(<sup>e?r?<\/sup>) /g, "$1&nbsp;").replace(/ ans\b/g, "&nbsp;ans");
 // Une bulle : { texte, points } → paragraphe + liste à puces
@@ -749,7 +811,7 @@ document.querySelector(".brand h1").textContent = TXT.titre || "";
 if (TXT.titre) document.title = TXT.titre;
 document.querySelector(".brand .sub").innerHTML = TXT.sousTitre ? fmtTxt(TXT.sousTitre) : "";
 document.getElementById("info-loan").innerHTML = AIDE.hypothequeTotale || "";
-// Type d'achat : sans texte dans config/textes.js, pas de (i)
+// Type d'achat : sans texte dans config/langues/fr.js, pas de (i)
 for (const [k, id] of [["residencePrincipale", "usageMain"], ["residenceSecondaire", "usageSec"]]) {
   document.getElementById("info-" + id).innerHTML = AIDE[k] || "";
   if (!AIDE[k]) document.querySelector(`button.info[aria-controls="info-${id}"]`).remove();
@@ -759,14 +821,14 @@ document.getElementById("rules-list").innerHTML = REGLES.map(r => `<li>${fmtTxt(
 document.querySelector("details.rules").closest("section").hidden = !REGLES.length;
 
 const CANTONS = {
-  GE: { label: "Genève",    fees: 5.0, alloc: 311 },
-  VD: { label: "Vaud",      fees: 4.5, alloc: 322 },
-  FR: { label: "Fribourg",  fees: 3.5, alloc: 265 },
-  NE: { label: "Neuchâtel", fees: 4.5, alloc: 220 },
-  VS: { label: "Valais",    fees: 3.0, alloc: 305 },
-  BE: { label: "Berne",     fees: 2.5, alloc: 230 },
-  ZH: { label: "Zurich",    fees: 1.5, alloc: 215 },
-  XX: { label: "Autre canton" }
+  GE: { label: tr("Genève"),    fees: 5.0, alloc: 311 },
+  VD: { label: tr("Vaud"),      fees: 4.5, alloc: 322 },
+  FR: { label: tr("Fribourg"),  fees: 3.5, alloc: 265 },
+  NE: { label: tr("Neuchâtel"), fees: 4.5, alloc: 220 },
+  VS: { label: tr("Valais"),    fees: 3.0, alloc: 305 },
+  BE: { label: tr("Berne"),     fees: 2.5, alloc: 230 },
+  ZH: { label: tr("Zurich"),    fees: 1.5, alloc: 215 },
+  XX: { label: tr("Autre canton") }
 };
 
 const DEFAULTS = {
@@ -782,12 +844,14 @@ const DEFAULTS = {
   realRate: 1.6, rent: 3200, realCharges: 1000, realChargesAuto: true, realChargesMode: "pct", realChargesPct: 0.7,
   lockPrice: false,
   gRate: 5, gReal: 1.6, gMin: 200000, gMax: 2000000, gFees: 5, eMin: 200000, eMax: 2000000,
-  name1: "Personne 1", name2: "Personne 2",
+  name1: tr("Personne 1"), name2: tr("Personne 2"),
   feesMode: "ge", feesChf: 60000, cedReprise: 0,
   solo: false, p2saved: null
 };
 if (CFG.cantons) { for (const k in CANTONS) delete CANTONS[k]; Object.assign(CANTONS, CFG.cantons); }
+for (const c of Object.values(CANTONS)) if (c.label) c.label = tr(c.label);   // nom du canton dans la langue de la page
 Object.assign(DEFAULTS, CFG.valeursParDefaut || {}, CFG.hypothesesBancaires || {});
+for (const p of [1, 2]) if (/^Personne [12]$/.test(DEFAULTS["name" + p] || "")) DEFAULTS["name" + p] = tr(DEFAULTS["name" + p]);   // nom d'exemple traduit
 // Allocations d'un canton : un montant pour tous les enfants, ou une liste (enfant 1, 2, 3… ; au-delà, le dernier montant)
 const ALLOC_N = 10;   // nombre d'enfants maximum
 function allocsOf(code) {
@@ -808,88 +872,90 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;",
 
 const F = {
   p1: [
-    { id: "inc1", who: "Personne 1", label: "Salaire brut", min: 0, max: 400000, step: 1000, unit: "CHF" },
-    { id: "bonus1", who: "Personne 1", label: "Bonus", min: 0, max: 150000, step: 1000, unit: "CHF" },
-    { id: "oth1", who: "Personne 1", label: "Autre revenu", min: 0, max: 400000, step: 1000, unit: "CHF" },
-    { id: "birth1", who: "Personne 1", label: "Date de naissance", type: "date", dyn: true, info: "naissance" }
+    { id: "inc1", who: tr("Personne 1"), label: tr("Salaire brut"), min: 0, max: 400000, step: 1000, unit: "CHF" },
+    { id: "bonus1", who: tr("Personne 1"), label: tr("Bonus"), min: 0, max: 150000, step: 1000, unit: "CHF" },
+    { id: "oth1", who: tr("Personne 1"), label: tr("Autre revenu"), min: 0, max: 400000, step: 1000, unit: "CHF" },
+    { id: "birth1", who: tr("Personne 1"), label: tr("Date de naissance"), type: "date", dyn: true, info: "naissance" }
   ],
   p2: [
-    { id: "inc2", who: "Personne 2", label: "Salaire brut", min: 0, max: 400000, step: 1000, unit: "CHF" },
-    { id: "bonus2", who: "Personne 2", label: "Bonus", min: 0, max: 150000, step: 1000, unit: "CHF" },
-    { id: "oth2", who: "Personne 2", label: "Autre revenu", min: 0, max: 400000, step: 1000, unit: "CHF" },
-    { id: "birth2", who: "Personne 2", label: "Date de naissance", type: "date", dyn: true, info: "naissance" }
+    { id: "inc2", who: tr("Personne 2"), label: tr("Salaire brut"), min: 0, max: 400000, step: 1000, unit: "CHF" },
+    { id: "bonus2", who: tr("Personne 2"), label: tr("Bonus"), min: 0, max: 150000, step: 1000, unit: "CHF" },
+    { id: "oth2", who: tr("Personne 2"), label: tr("Autre revenu"), min: 0, max: 400000, step: 1000, unit: "CHF" },
+    { id: "birth2", who: tr("Personne 2"), label: tr("Date de naissance"), type: "date", dyn: true, info: "naissance" }
   ],
   menage2: [
-    { id: "bonusPct", label: "Part du bonus retenue", min: 0, max: 100, step: 5, unit: "%", hint: "Souvent la moyenne des 3 dernières années, partiellement." },
+    { id: "bonusPct", label: tr("Part du bonus retenue"), min: 0, max: 100, step: 5, unit: "%", hint: tr("Souvent la moyenne des 3 dernières années, partiellement.") },
     // Saisie au mois ou à l'année (bouton mois / an) : un champ par période, comme l'impôt en % ou en CHF
-    { id: "resMain", label: "Coût de la résidence principale", min: 0, max: 15000, step: 50, unit: "CHF/mois", dyn: true, per: "resMain" },
-    { id: "resMainY", label: "Coût de la résidence principale", min: 0, max: 180000, step: 500, unit: "CHF/an", dyn: true, per: "resMain" },
-    { id: "debtM", label: "Leasing et autres charges fixes", min: 0, max: 5000, step: 50, unit: "CHF/mois", dyn: true, per: "debt" },
-    { id: "debt", label: "Leasing et autres charges fixes", min: 0, max: 60000, step: 500, unit: "CHF/an", dyn: true, per: "debt" },
-    { id: "kids", label: "Nombre d'enfants", min: 0, max: 10, step: 1, unit: "" },
+    { id: "resMain", label: tr("Coût de la résidence principale"), min: 0, max: 15000, step: 50, unit: "CHF/mois", dyn: true, per: "resMain" },
+    { id: "resMainY", label: tr("Coût de la résidence principale"), min: 0, max: 180000, step: 500, unit: "CHF/an", dyn: true, per: "resMain" },
+    { id: "debtM", label: tr("Leasing et autres charges fixes"), min: 0, max: 5000, step: 50, unit: "CHF/mois", dyn: true, per: "debt" },
+    { id: "debt", label: tr("Leasing et autres charges fixes"), min: 0, max: 60000, step: 500, unit: "CHF/an", dyn: true, per: "debt" },
+    { id: "kids", label: tr("Nombre d'enfants"), min: 0, max: 10, step: 1, unit: "" },
     // Une allocation par enfant (ak1 à ak6), préremplie d'après le canton
-    ...Array.from({ length: ALLOC_N }, (_, k) => k + 1).map(i => ({ id: "ak" + i, label: `Allocation enfant ${i}`, min: 0, max: 800, step: 1, unit: "CHF/mois" }))
+    ...Array.from({ length: ALLOC_N }, (_, k) => k + 1).map(i => ({ id: "ak" + i, label: TL`Allocation enfant ${i}`, min: 0, max: 800, step: 1, unit: "CHF/mois" }))
   ],
   bien: [
-    { id: "price", label: "Prix d'achat", min: 200000, max: 4000000, step: 10000, unit: "CHF" },
-    { id: "feesPct", label: "Frais d'achat (mutation, notaire, cédule)", min: 0, max: 7, step: 0.1, unit: "%", seg: true, dyn: true },
-    { id: "feesChf", label: "Frais d'achat (mutation, notaire, cédule)", min: 0, max: 250000, step: 500, unit: "CHF", seg: true, dyn: true }
+    { id: "price", label: tr("Prix d'achat"), min: 200000, max: 4000000, step: 10000, unit: "CHF" },
+    { id: "feesPct", label: tr("Frais d'achat (mutation, notaire, cédule)"), min: 0, max: 7, step: 0.1, unit: "%", seg: true, dyn: true },
+    { id: "feesChf", label: tr("Frais d'achat (mutation, notaire, cédule)"), min: 0, max: 250000, step: 500, unit: "CHF", seg: true, dyn: true }
   ],
   // Sources de fonds propres par personne ; impôt sur ses retraits (affiché si non mariés)
   ...Object.fromEntries([1, 2].map(p => ["eq" + p, [
-    { id: "cash" + p, color: "cash", who: "Personne " + p, label: "Épargne", min: 0, max: 1500000, step: 5000, unit: "CHF" },
-    { id: "gift" + p, color: "cash", who: "Personne " + p, label: "Donation / avance d'hoirie", min: 0, max: 1000000, step: 5000, unit: "CHF", info: "gift" },
-    { id: "sale" + p, color: "cash", who: "Personne " + p, label: "Vente d'un bien immobilier", min: 0, max: 3000000, step: 10000, unit: "CHF" },
-    { id: "lpp" + p, color: "lpp", who: "Personne " + p, label: "2e pilier (EPL)", min: 0, max: 800000, step: 5000, unit: "CHF" },
-    { id: "p3a" + p, color: "3a", who: "Personne " + p, label: "3e pilier bancaire", min: 0, max: 400000, step: 1000, unit: "CHF" },
-    { id: "ins" + p, color: "3a", who: "Personne " + p, label: "3e pilier assurance (valeur de rachat)", min: 0, max: 400000, step: 1000, unit: "CHF" },
-    { id: "taxPct" + p, who: "Personne " + p, label: "Impôt sur ses retraits", min: 0, max: 15, step: 0.5, unit: "%", dyn: true, segTax: true },
-    { id: "taxChf" + p, who: "Personne " + p, label: "Impôt sur ses retraits", min: 0, max: 200000, step: 500, unit: "CHF", dyn: true, segTax: true }
+    { id: "cash" + p, color: "cash", who: tr("Personne ") + p, label: tr("Épargne"), min: 0, max: 1500000, step: 5000, unit: "CHF" },
+    { id: "gift" + p, color: "cash", who: tr("Personne ") + p, label: tr("Donation / avance d'hoirie"), min: 0, max: 1000000, step: 5000, unit: "CHF", info: "gift" },
+    { id: "sale" + p, color: "cash", who: tr("Personne ") + p, label: tr("Vente d'un bien immobilier"), min: 0, max: 3000000, step: 10000, unit: "CHF" },
+    { id: "lpp" + p, color: "lpp", who: tr("Personne ") + p, label: tr("2e pilier (EPL)"), min: 0, max: 800000, step: 5000, unit: "CHF" },
+    { id: "p3a" + p, color: "3a", who: tr("Personne ") + p, label: tr("3e pilier bancaire"), min: 0, max: 400000, step: 1000, unit: "CHF" },
+    { id: "ins" + p, color: "3a", who: tr("Personne ") + p, label: tr("3e pilier assurance (valeur de rachat)"), min: 0, max: 400000, step: 1000, unit: "CHF" },
+    { id: "taxPct" + p, who: tr("Personne ") + p, label: tr("Impôt sur ses retraits"), min: 0, max: 15, step: 0.5, unit: "%", dyn: true, segTax: true },
+    { id: "taxChf" + p, who: tr("Personne ") + p, label: tr("Impôt sur ses retraits"), min: 0, max: 200000, step: 500, unit: "CHF", dyn: true, segTax: true }
   ]])),
   fp2: [
-    { id: "taxPct", label: "Impôt sur retraits 2e et 3e pilier", min: 0, max: 15, step: 0.5, unit: "%", dyn: true, segTax: true },
-    { id: "taxChf", label: "Impôt sur retraits 2e et 3e pilier", min: 0, max: 200000, step: 500, unit: "CHF", dyn: true, segTax: true },
-    { id: "pledge", label: "Mise en gage du 2e ou 3e pilier", min: 0, max: 1500000, step: 5000, unit: "CHF", dyn: true }
+    { id: "taxPct", label: tr("Impôt sur retraits 2e et 3e pilier"), min: 0, max: 15, step: 0.5, unit: "%", dyn: true, segTax: true },
+    { id: "taxChf", label: tr("Impôt sur retraits 2e et 3e pilier"), min: 0, max: 200000, step: 500, unit: "CHF", dyn: true, segTax: true },
+    { id: "pledge", label: tr("Mise en gage du 2e ou 3e pilier"), min: 0, max: 1500000, step: 5000, unit: "CHF", dyn: true }
   ],
   // Ventilation (structure du financement) : montant investi par source ; vide = tout
   vent: [
-    { id: "vC", color: "cash", label: "Épargne, donation, vente (pour le bien)", min: 0, max: 5000000, step: 5000, unit: "CHF", dyn: true, vent: true },
-    { id: "vL", color: "lpp", label: "2e pilier (retrait EPL)", min: 0, max: 2000000, step: 5000, unit: "CHF", dyn: true, vent: true },
-    { id: "vT", color: "3a", label: "3e pilier (retrait)", min: 0, max: 1000000, step: 1000, unit: "CHF", dyn: true, vent: true }
+    { id: "vC", color: "cash", label: tr("Épargne, donation, vente (pour le bien)"), min: 0, max: 5000000, step: 5000, unit: "CHF", dyn: true, vent: true },
+    { id: "vL", color: "lpp", label: tr("2e pilier (retrait EPL)"), min: 0, max: 2000000, step: 5000, unit: "CHF", dyn: true, vent: true },
+    { id: "vT", color: "3a", label: tr("3e pilier (retrait)"), min: 0, max: 1000000, step: 1000, unit: "CHF", dyn: true, vent: true }
   ],
   hyp: [
-    { id: "rate", label: "Taux théorique", min: 3, max: 7, step: 0.25, unit: "%" },
-    { id: "ratioMax", label: "Charges max. / revenu", min: 25, max: 40, step: 1, unit: "%" },
-    { id: "maintPct", label: "Entretien et frais accessoires", min: 0.5, max: 1.5, step: 0.1, unit: "%/an", dyn: true },    { id: "rank1Pct", label: "Limite 1er rang", min: 60, max: 70, step: 0.1, unit: "%" },
-    { id: "ltvMax", label: "Financement max.", min: 70, max: 90, step: 1, unit: "%" },
-    { id: "rank1PctSec", label: "Limite 1er rang (résidence secondaire)", min: 30, max: 70, step: 0.1, unit: "%" },
-    { id: "ltvMaxSec", label: "Financement max. (résidence secondaire)", min: 40, max: 80, step: 1, unit: "%" },
-    { id: "amortMax", label: "Durée d'amortissement 2e rang", min: 5, max: 20, step: 1, unit: "ans" },
-    { id: "retireAge", label: "Âge de la retraite", min: 60, max: 70, step: 1, unit: "ans" }
+    { id: "rate", label: tr("Taux théorique"), min: 3, max: 7, step: 0.25, unit: "%" },
+    { id: "ratioMax", label: tr("Charges max. / revenu"), min: 25, max: 40, step: 1, unit: "%" },
+    { id: "maintPct", label: tr("Entretien et frais accessoires"), min: 0.5, max: 1.5, step: 0.1, unit: "%/an", dyn: true },    { id: "rank1Pct", label: tr("Limite 1er rang"), min: 60, max: 70, step: 0.1, unit: "%" },
+    { id: "ltvMax", label: tr("Financement max."), min: 70, max: 90, step: 1, unit: "%" },
+    { id: "rank1PctSec", label: tr("Limite 1er rang (résidence secondaire)"), min: 30, max: 70, step: 0.1, unit: "%" },
+    { id: "ltvMaxSec", label: tr("Financement max. (résidence secondaire)"), min: 40, max: 80, step: 1, unit: "%" },
+    { id: "amortMax", label: tr("Durée d'amortissement 2e rang"), min: 5, max: 20, step: 1, unit: "ans" },
+    { id: "retireAge", label: tr("Âge de la retraite"), min: 60, max: 70, step: 1, unit: "ans" }
   ],
   rates: [
-    { id: "gRate", label: "Taux théorique", min: 0.5, max: 8, step: 0.1, unit: "%" },
-    { id: "gReal", label: "Taux réel", min: 0.3, max: 6, step: 0.05, unit: "%" },
-    { id: "gMin", label: "Prix d'achat min.", min: 0, max: 20000000, step: 10000, unit: "CHF" },
-    { id: "gMax", label: "Prix d'achat max.", min: 0, max: 20000000, step: 10000, unit: "CHF" }
+    { id: "gRate", label: tr("Taux théorique"), min: 0.5, max: 8, step: 0.1, unit: "%" },
+    { id: "gReal", label: tr("Taux réel"), min: 0.3, max: 6, step: 0.05, unit: "%" },
+    { id: "gMin", label: tr("Prix d'achat min."), min: 0, max: 20000000, step: 10000, unit: "CHF" },
+    { id: "gMax", label: tr("Prix d'achat max."), min: 0, max: 20000000, step: 10000, unit: "CHF" }
   ],
   eqg: [
-    { id: "eMin", label: "Prix d'achat min.", min: 0, max: 20000000, step: 10000, unit: "CHF" },
-    { id: "eMax", label: "Prix d'achat max.", min: 0, max: 20000000, step: 10000, unit: "CHF" },
-    { id: "gFees", label: "Frais d'achat (notaire, mutation, cédule)", min: 0, max: 10, step: 0.1, unit: "%" }
+    { id: "eMin", label: tr("Prix d'achat min."), min: 0, max: 20000000, step: 10000, unit: "CHF" },
+    { id: "eMax", label: tr("Prix d'achat max."), min: 0, max: 20000000, step: 10000, unit: "CHF" },
+    { id: "gFees", label: tr("Frais d'achat (notaire, mutation, cédule)"), min: 0, max: 10, step: 0.1, unit: "%" }
   ],
   ced: [
-    { id: "cedReprise", label: "Cédules du vendeur reprises", min: 0, max: 5000000, step: 10000, unit: "CHF", dyn: true }
+    { id: "cedReprise", label: tr("Cédules du vendeur reprises"), min: 0, max: 5000000, step: 10000, unit: "CHF", dyn: true }
   ],
   real: [
-    { id: "realRate", label: "Taux réel (fixe ou SARON + marge)", min: 0.3, max: 5, step: 0.05, unit: "%" },
-    { id: "realChargesPct", label: "Charges réelles (PPE, entretien)", min: 0, max: 3, step: 0.1, unit: "% du prix / an", dyn: true, segRc: true },
-    { id: "realCharges", label: "Charges réelles (PPE, entretien)", min: 0, max: 3000, step: 10, unit: "CHF/mois", dyn: true, segRc: true },
-    { id: "rent", label: "Loyer actuel", min: 0, max: 10000, step: 50, unit: "CHF/mois" }
+    { id: "realRate", label: tr("Taux réel (fixe ou SARON + marge)"), min: 0.3, max: 5, step: 0.05, unit: "%" },
+    { id: "realChargesPct", label: tr("Charges réelles (PPE, entretien)"), min: 0, max: 3, step: 0.1, unit: tr("% du prix / an"), dyn: true, segRc: true },
+    { id: "realCharges", label: tr("Charges réelles (PPE, entretien)"), min: 0, max: 3000, step: 10, unit: "CHF/mois", dyn: true, segRc: true },
+    { id: "rent", label: tr("Loyer actuel"), min: 0, max: 10000, step: 50, unit: "CHF/mois" }
   ]
 };
 const ALL = Object.values(F).flat();
 const NO_RANGE = new Set([...F.p1, ...F.p2, ...F.menage2, ...F.eq1, ...F.eq2, ...F.vent].map(f => f.id).concat("pledge", "taxPct", "taxChf", "resMain", "rent", "cedReprise", "gMin", "gMax", "eMin", "eMax"));
+// Unités affichées (CHF/mois, ans…) : traduites ; les noms de champ restent en français dans le code
+if (LANGUE !== "fr") for (const f of ALL) if (f.unit) f.unit = tr(f.unit);
 const BY = Object.fromEntries(ALL.map(f => [f.id, f]));
 for (const [id, b] of Object.entries(CFG.curseurs || {})) if (BY[id]) Object.assign(BY[id], b);
 
@@ -914,6 +980,9 @@ try { const saved = JSON.parse(localStorage.getItem(KEY) || "null"); if (saved) 
   for (const p of [1, 2]) if (saved["age" + p] != null && saved["birth" + p] == null) saved["birth" + p] = `${new Date().getFullYear() - saved["age" + p]}-01-01`;
   S = { ...DEFAULTS, ...saved }; touched = true;
 } } catch (e) {}
+// Nom non modifié (« Personne 1 », « Person 1 ») : suit la langue de la page
+const nomsDefaut = o => { for (const p of [1, 2]) if (o["name" + p] == null || /^(Personne|Person) [12]$/.test(o["name" + p])) o["name" + p] = DEFAULTS["name" + p]; };
+nomsDefaut(S);
 
 const $ = id => document.getElementById(id);
 const nf = new Intl.NumberFormat("de-CH", { maximumFractionDigits: 0 });
@@ -924,17 +993,17 @@ const decimals = step => (String(step).split(".")[1] || "").length;
 const fmtField = (f, v) => { const d = decimals(f.step); return d ? Number(v).toFixed(d) : nf.format(Math.round(v)); };
 
 /* ---------- Construction du formulaire ---------- */
-// Bulles (i) des réglages : uniquement celles de config/textes.js (aide)
+// Bulles (i) des réglages : uniquement celles de config/langues/ (aide)
 const INFO = AIDE;
 function fieldHTML(f) {
   if (f.type === "date") return `<div class="field" id="field-${f.id}">
-    <div class="frow"><label for="in-${f.id}">${f.label}</label>${INFO[f.info || f.id] ? `<button type="button" class="info" aria-expanded="false" aria-controls="info-${f.id}" aria-label="Explication : ${f.label}">i</button>` : ""}<span class="ctl"><span class="num"><input id="in-${f.id}" type="date" max="${new Date().toISOString().slice(0, 10)}" min="1920-01-01"></span></span></div>
+    <div class="frow"><label for="in-${f.id}">${f.label}</label>${INFO[f.info || f.id] ? `<button type="button" class="info" aria-expanded="false" aria-controls="info-${f.id}" aria-label="${tr("Explication :")} ${f.label}">i</button>` : ""}<span class="ctl"><span class="num"><input id="in-${f.id}" type="date" max="${new Date().toISOString().slice(0, 10)}" min="1920-01-01"></span></span></div>
     <p class="hint" id="hint-${f.id}"></p>
     ${INFO[f.info || f.id] ? `<div class="infobox" id="info-${f.id}" hidden>${INFO[f.info || f.id]}</div>` : ""}
   </div>`;
   return `<div class="field" id="field-${f.id}">
-    <div class="frow"><label for="in-${f.id}">${f.color ? `<i class="sw" style="background:var(--c-${f.color})"></i>` : ""}${f.label.replace(/(\d)e /g,"$1<sup>e</sup> ").replace("1er", "1<sup>er</sup>")}${f.note ? ` <span class="inote">${f.note}</span>` : ""}</label>${INFO[f.info || f.id] ? `<button type="button" class="info" aria-expanded="false" aria-controls="info-${f.id}" aria-label="Explication : ${f.label}">i</button>` : ""}
-      <span class="ctl">${f.per ? `<span class="seg seg-per" role="group" aria-label="Saisir par"><button type="button" data-per="${f.per}" data-pv="mois">mois</button><button type="button" data-per="${f.per}" data-pv="an">an</button></span>` : ""}${f.segTax ? `<span class="seg seg-tax" role="group" aria-label="Saisir l'impôt en"><button type="button" data-tm="pct">%</button><button type="button" data-tm="chf">CHF</button></span>` : ""}${f.segRc ? `<span class="seg seg-rc" role="group" aria-label="Saisir les charges en"><button type="button" data-rc="pct">%</button><button type="button" data-rc="chf">CHF</button></span>` : ""}${f.seg ? `<span class="seg" role="group" aria-label="Saisir les frais en"><button type="button" data-fm="pct">%</button><button type="button" data-fm="chf">CHF</button><button type="button" data-fm="ge" class="seg-ge" title="Barème des notaires de Genève">GE</button></span>` : ""}<span class="num"><input id="in-${f.id}" type="text" inputmode="decimal" autocomplete="off"><span class="unit">${f.unit}</span></span></span></div>
+    <div class="frow"><label for="in-${f.id}">${f.color ? `<i class="sw" style="background:var(--c-${f.color})"></i>` : ""}${f.label.replace(/(\d)e /g,"$1<sup>e</sup> ").replace("1er", "1<sup>er</sup>")}${f.note ? ` <span class="inote">${f.note}</span>` : ""}</label>${INFO[f.info || f.id] ? `<button type="button" class="info" aria-expanded="false" aria-controls="info-${f.id}" aria-label="${tr("Explication :")} ${f.label}">i</button>` : ""}
+      <span class="ctl">${f.per ? `<span class="seg seg-per" role="group" aria-label="${tr("Saisir par")}"><button type="button" data-per="${f.per}" data-pv="mois">${tr("mois")}</button><button type="button" data-per="${f.per}" data-pv="an">${tr("an")}</button></span>` : ""}${f.segTax ? `<span class="seg seg-tax" role="group" aria-label="${tr("Saisir l'impôt en")}"><button type="button" data-tm="pct">%</button><button type="button" data-tm="chf">CHF</button></span>` : ""}${f.segRc ? `<span class="seg seg-rc" role="group" aria-label="${tr("Saisir les charges en")}"><button type="button" data-rc="pct">%</button><button type="button" data-rc="chf">CHF</button></span>` : ""}${f.seg ? `<span class="seg" role="group" aria-label="${tr("Saisir les frais en")}"><button type="button" data-fm="pct">%</button><button type="button" data-fm="chf">CHF</button><button type="button" data-fm="ge" class="seg-ge" title="${tr("Barème des notaires de Genève")}">GE</button></span>` : ""}<span class="num"><input id="in-${f.id}" type="text" inputmode="decimal" autocomplete="off"><span class="unit">${f.unit}</span></span></span></div>
     ${NO_RANGE.has(f.id) ? "" : `<input id="rg-${f.id}" type="range" min="${f.min}" max="${f.max}" step="${f.step}" aria-label="${f.who ? f.who + " – " : ""}${f.label}">`}
     ${f.hint || f.dyn ? `<p class="hint" id="hint-${f.id}">${f.hint || ""}</p>` : ""}
     ${INFO[f.info || f.id] ? `<div class="infobox" id="info-${f.id}" hidden>${INFO[f.info || f.id]}</div>` : ""}
@@ -947,7 +1016,7 @@ for (const [group, list] of Object.entries(F)) $("f-" + group).innerHTML = list.
   const g = document.createElement("div");
   g.className = "subgroup"; g.id = "allocGroup";
   $("field-kids").after(g);
-  g.insertAdjacentHTML("afterbegin", `<div class="field" id="field-cantonRes"><div class="frow"><label for="cantonRes">Canton de résidence</label><span class="ctl"><select id="cantonRes" class="canton"></select></span></div><p class="hint">Sert uniquement aux allocations familiales. Les frais d'achat suivent le canton du bien.</p></div>`);
+  g.insertAdjacentHTML("afterbegin", `<div class="field" id="field-cantonRes"><div class="frow"><label for="cantonRes">${tr("Canton de résidence")}</label><span class="ctl"><select id="cantonRes" class="canton"></select></span></div><p class="hint">${tr("Sert uniquement aux allocations familiales. Les frais d'achat suivent le canton du bien.")}</p></div>`);
   for (let i = 1; i <= ALLOC_N; i++) g.append($("field-ak" + i));
   g.insertAdjacentHTML("beforeend", '<p class="hint" id="hint-alloc"></p>');
   g.append(document.querySelector('label[for="allocCount"]'));
@@ -958,7 +1027,7 @@ const CASATAX = CFG.geneve?.casatax?.plafondPrix ?? 1394928;
 {
   const r = $("rg-price"), w = document.createElement("div"), f = BY.price;
   w.className = "rwrap"; r.before(w); w.append(r);
-  w.insertAdjacentHTML("beforeend", `<div class="casatax" id="casatax" hidden style="--p:${(CASATAX - f.min) / (f.max - f.min)}" title="Casatax Genève, à titre indicatif"><span class="tick"></span><span class="lbl">Casatax ${nf.format(CASATAX)}</span></div>`);
+  w.insertAdjacentHTML("beforeend", `<div class="casatax" id="casatax" hidden style="--p:${(CASATAX - f.min) / (f.max - f.min)}" title="${tr("Casatax Genève, à titre indicatif")}"><span class="tick"></span><span class="lbl">Casatax ${nf.format(CASATAX)}</span></div>`);
 }
 document.addEventListener("click", e => {
   const pb = e.target.closest(".seg button[data-per]");
@@ -1020,7 +1089,7 @@ document.addEventListener("click", e => {
     const p = pen.dataset.p, span = pen.previousElementSibling;
     const inp = document.createElement("input");
     inp.className = "pname-edit"; inp.id = "name-edit-" + p; inp.maxLength = 24; inp.value = S["name" + p];
-    inp.setAttribute("aria-label", "Nom de la personne " + p);
+    inp.setAttribute("aria-label", tr("Nom de la personne ") + p);
     span.hidden = true; pen.hidden = true; span.after(inp); inp.focus(); inp.select();
     let done = false;
     const finish = save => {
@@ -1047,7 +1116,7 @@ document.addEventListener("click", e => {
   box.hidden = !open; b.setAttribute("aria-expanded", open);
 });
 
-const IB_CLOSE = `<button type="button" class="ib-close" aria-label="Fermer l'explication">×</button>`;
+const IB_CLOSE = `<button type="button" class="ib-close" aria-label="${tr("Fermer l'explication")}">×</button>`;
 $("canton").innerHTML = Object.entries(CANTONS).map(([k, c]) => `<option value="${k}">${c.label}</option>`).join("");
 $("cantonRes").innerHTML = $("canton").innerHTML;
 
@@ -1090,8 +1159,8 @@ function syncInputs(skip) {
   $("field-feesGe").hidden = S.feesMode !== "ge";
   document.querySelectorAll(".seg-ge").forEach(b => { b.hidden = S.canton !== "GE"; });
   // Casatax : selon le type d'achat (résidence principale seulement)
-  $("casataxTxt").textContent = S.secondary ? "Résidence secondaire : pas de réduction Casatax."
-    : `Casatax (résidence principale) : achat d'au plus ${chf(CASATAX)} habité au moins 3 ans, droits d'achat réduits de ${chf(CASATAX_RED)} au plus, droits de la cédule réduits de ${CED_RED === 0.5 ? "moitié" : CED_RED * 100 + " %"}.`;
+  $("casataxTxt").textContent = S.secondary ? tr("Résidence secondaire : pas de réduction Casatax.")
+    : TL`Casatax (résidence principale) : achat d'au plus ${chf(CASATAX)} habité au moins 3 ans, droits d'achat réduits de ${chf(CASATAX_RED)} au plus, droits de la cédule réduits de ${CED_RED === 0.5 ? tr("moitié") : CED_RED * 100 + " %"}.`;
   document.querySelectorAll(".seg button[data-fm]").forEach(b => b.setAttribute("aria-pressed", b.dataset.fm === S.feesMode));
   // Mariés (ou une seule personne) : un impôt commun ; sinon un par personne
   const joint = !!S.married || !!S.solo;
@@ -1100,8 +1169,8 @@ function syncInputs(skip) {
   document.body.classList.toggle("sec", !!S.secondary);
   // Résidence secondaire : l'assurance (valeur de rachat) devient le 3e pilier B, seul pilier utilisable
   const lab = (id, t) => { const l = document.querySelector(`label[for="in-${id}"]`), sw = l.querySelector(".sw"); l.innerHTML = (sw ? sw.outerHTML : "") + t; };
-  for (const p of [1, 2]) lab("ins" + p, S.secondary ? "3<sup>e</sup> pilier B (assurance)" : "3<sup>e</sup> pilier assurance (valeur de rachat)");
-  lab("vT", S.secondary ? "3<sup>e</sup> pilier B (assurance)" : "3<sup>e</sup> pilier (retrait)");
+  for (const p of [1, 2]) lab("ins" + p, S.secondary ? tr("3<sup>e</sup> pilier B (assurance)") : tr("3<sup>e</sup> pilier assurance (valeur de rachat)"));
+  lab("vT", S.secondary ? tr("3<sup>e</sup> pilier B (assurance)") : tr("3<sup>e</sup> pilier (retrait)"));
   for (const suf of ["", "1", "2"]) {
     const off = suf ? joint : !joint;
     $("field-taxPct" + suf).hidden = off || taxModeOf(S, suf) === "chf";
@@ -1404,7 +1473,7 @@ function solve(s) {
   const pHard = ge ? bisect(P => model(s, P).hardAvail >= 0.10 * P - 0.5) : Math.max(0, (eq.hard - fx) / (0.10 + f));
   const lim = s.ratioMax / 100;
   const pInc = bisect(P => model(s, P).charges <= lim * income(s));
-  const cands = [["vos revenus", pInc], ["vos fonds propres", pEq], ["vos fonds propres durs", pHard]];
+  const cands = [[tr("vos revenus"), pInc], [tr("vos fonds propres"), pEq], [tr("vos fonds propres durs"), pHard]];
   cands.sort((a, b) => a[1] - b[1]);
   return { pEq, pHard, pInc, pMax: cands[0][1], by: cands[0][0] };
 }
@@ -1434,11 +1503,11 @@ function verdict(st) {
   const okTax = m.taxGap <= 0.5;
   const status = (!okRatio || !okEq || !okHard || !okTax) ? "bad" : near ? "warn" : "ok";
   const why = [];
-  if (!okTax) why.push(`épargne insuffisante pour l'impôt sur les retraits (manque ${chf(m.taxGap)})`);
-  if (!okRatio) why.push(`charges ${pc(m.ratio)} au-delà de ${st.ratioMax} %`);
+  if (!okTax) why.push(TL`épargne insuffisante pour l'impôt sur les retraits (manque ${chf(m.taxGap)})`);
+  if (!okRatio) why.push(TL`charges ${pc(m.ratio)} au-delà de ${st.ratioMax} %`);
   else if (near) why.push(`charges ${pc(m.ratio)}, plafond ${st.ratioMax} %`);
-  if (!okEq) why.push(`fonds propres ${pc(m.eqPct)}, minimum ${pc(minEq, 0)}`);
-  if (!okHard) why.push(`fonds propres durs ${pc(m.hardPct)}, minimum 10 %`);
+  if (!okEq) why.push(TL`fonds propres ${pc(m.eqPct)}, minimum ${pc(minEq, 0)}`);
+  if (!okHard) why.push(TL`fonds propres durs ${pc(m.hardPct)}, minimum 10 %`);
   return { status, why };
 }
 
@@ -1448,7 +1517,7 @@ function gauge(id, val, limit, scaleMax, text, sub, state) {
   g.querySelector(".gv").innerHTML = text + (sub ? ` <small>${sub}</small>` : "");
   g.querySelector(".fill").style.width = Math.min(100, Math.max(0, val / scaleMax * 100)) + "%";
   g.querySelector(".mark").style.left = `calc(${Math.min(100, limit / scaleMax * 100)}% - 1px)`;
-  g.querySelector(".state").textContent = { ok: "OK", warn: "À discuter", bad: "Insuffisant" }[state];
+  g.querySelector(".state").textContent = { ok: "OK", warn: tr("À discuter"), bad: tr("Insuffisant") }[state];
 }
 
 function update(skip) {
@@ -1477,19 +1546,19 @@ function update(skip) {
   // Contrôles
   const okRatio = m.ratio <= lim, okEq = m.apport >= minEq * m.P - 0.5, okHard = m.hardPct * m.P >= 0.10 * m.P - 0.5;
   const reasons = [];
-  if (!okRatio) reasons.push(`Charges théoriques à ${pc(m.ratio)} du revenu, au-delà de ${S.ratioMax} %.`);
-  if (!okEq) reasons.push(`Fonds propres à ${pc(m.eqPct)} du prix après frais, minimum ${pc(minEq, 0)}.`);
-  if (!okHard) reasons.push(`Fonds propres durs à ${pc(m.hardPct)} après frais, minimum 10 % hors 2e pilier.`);
+  if (!okRatio) reasons.push(TL`Charges théoriques à ${pc(m.ratio)} du revenu, au-delà de ${S.ratioMax} %.`);
+  if (!okEq) reasons.push(TL`Fonds propres à ${pc(m.eqPct)} du prix après frais, minimum ${pc(minEq, 0)}.`);
+  if (!okHard) reasons.push(TL`Fonds propres durs à ${pc(m.hardPct)} après frais, minimum 10 % hors 2e pilier.`);
   // L'impôt sur les retraits est facturé à part : l'épargne, la donation et la vente doivent pouvoir le payer
   const okTax = m.taxGap <= 0.5;
-  if (!okTax) reasons.push(`Épargne insuffisante pour payer l'impôt sur les retraits de 2e et 3e pilier (${chf(m.eq.tax)}) : il manque ${chf(m.taxGap)}.`);
-  if (H.retired) reasons.push(`À la retraite : pas de 2e rang ni d'amortissement, financement max. ${H.ltvMax} % du prix.`);
-  else if (m.years < S.amortMax) reasons.push(`2e rang à amortir en ${m.years} ans seulement, à cause de l'âge de la retraite.`);
+  if (!okTax) reasons.push(TL`Épargne insuffisante pour payer l'impôt sur les retraits de 2e et 3e pilier (${chf(m.eq.tax)}) : il manque ${chf(m.taxGap)}.`);
+  if (H.retired) reasons.push(TL`À la retraite : pas de 2e rang ni d'amortissement, financement max. ${H.ltvMax} % du prix.`);
+  else if (m.years < S.amortMax) reasons.push(TL`2e rang à amortir en ${m.years} ans seulement, à cause de l'âge de la retraite.`);
   const near = okRatio && m.ratio > lim - 0.015;
   const status = (!okRatio || !okEq || !okHard || !okTax) ? "bad" : near ? "warn" : "ok";
-  const label = { ok: "Finançable", warn: "À discuter", bad: "Non finançable" }[status];
+  const label = { ok: tr("Finançable"), warn: tr("À discuter"), bad: tr("Non finançable") }[status];
   for (const id of ["vpill", "m-pill"]) { $(id).className = "pill " + status; $(id).textContent = label; }
-  if (near) reasons.unshift(`Taux d'effort proche du plafond : peu de marge si la banque est plus stricte.`);
+  if (near) reasons.unshift(TL`Taux d'effort proche du plafond : peu de marge si la banque est plus stricte.`);
   $("reasons").innerHTML = reasons.map(r => `<li>${r.replace(/(\d)e /g, "$1<sup>e</sup> ")}</li>`).join("");
   $("vprice").textContent = chf(m.P);
   const invFees = Math.min(m.fees, Math.max(0, m.eq.total));
@@ -1498,151 +1567,151 @@ function update(skip) {
   // (seulement la part que l'épargne couvre ; un manque éventuel est signalé à part)
   const wTax = Math.max(0, m.eq.taxCash || 0);
   $("k-eq").textContent = chf(m.apport + invFees + wTax);
-  $("k-eq-d").textContent = `apport ${short(m.apport)} + frais ${short(invFees)}` + (wTax > 0 ? ` + impôt sur versement anticipé ${short(wTax)}` : "");
+  $("k-eq-d").textContent = TL`apport ${short(m.apport)} + frais ${short(invFees)}` + (wTax > 0 ? TL` + impôt sur versement anticipé ${short(wTax)}` : "");
   LAST = { m, sol, req, reasons, status, label };
   $("casatax").hidden = S.canton !== "GE";
   // Simulation vide (après « Réinitialiser ») : pas de verdict tant que le prix ou les revenus manquent
-  const miss = [S.price <= 0 && "le prix du bien", income(S) <= 0 && "vos revenus"].filter(Boolean);
+  const miss = [S.price <= 0 && tr("le prix du bien"), income(S) <= 0 && tr("vos revenus")].filter(Boolean);
   if (miss.length) {
-    LAST.status = "warn"; LAST.label = "À compléter";
+    LAST.status = "warn"; LAST.label = tr("À compléter");
     for (const id of ["vpill", "m-pill"]) { $(id).className = "pill warn"; $(id).textContent = LAST.label; }
-    $("reasons").innerHTML = `<li>Saisissez ${miss.join(" et ")} pour voir le résultat.</li>`;
+    $("reasons").innerHTML = TL`<li>Saisissez ${miss.join(tr(" et "))} pour voir le résultat.</li>`;
   }
 
-  gauge("g-ratio", m.ratio, lim, Math.max(lim * 1.6, m.ratio), pc(m.ratio), `max ${S.ratioMax} %`, okRatio ? (near ? "warn" : "ok") : "bad");
-  gauge("g-eq", m.eqPct, minEq, Math.max(minEq * 2, m.eqPct), pc(m.eqPct), `min ${pc(minEq, 0)}`, okEq ? "ok" : "bad");
-  gauge("g-hard", m.hardPct, 0.10, Math.max(0.2, m.hardPct), pc(m.hardPct), "min 10 %", okHard ? "ok" : "bad");
+  gauge("g-ratio", m.ratio, lim, Math.max(lim * 1.6, m.ratio), pc(m.ratio), TL`max ${S.ratioMax} %`, okRatio ? (near ? "warn" : "ok") : "bad");
+  gauge("g-eq", m.eqPct, minEq, Math.max(minEq * 2, m.eqPct), pc(m.eqPct), TL`min ${pc(minEq, 0)}`, okEq ? "ok" : "bad");
+  gauge("g-hard", m.hardPct, 0.10, Math.max(0.2, m.hardPct), pc(m.hardPct), tr("min 10 %"), okHard ? "ok" : "bad");
   // À la place des charges à la retraite : l'épargne, la donation et la vente qui restent, non investies
   // L'impôt sur les retraits, payé plus tard avec cet argent, est déjà retiré du montant restant
   const cashC = m.eq.C, cashLeft = Math.min(m.unused, cashC);
-  $("g-cash").querySelector(".gv").innerHTML = `${chf(cashLeft)} <small>sur ${chf(cashC)} (épargne, donation, vente)${m.eq.taxCash > 0 ? `, après ${chf(m.eq.taxCash)} gardés pour l'impôt sur les retraits` : ""}${m.taxGap > 0 ? ` · <b class="delta-neg">manque ${chf(m.taxGap)} pour l'impôt</b>` : ""}</small>`;
+  $("g-cash").querySelector(".gv").innerHTML = TL`${chf(cashLeft)} <small>sur ${chf(cashC)} (épargne, donation, vente)${m.eq.taxCash > 0 ? TL`, après ${chf(m.eq.taxCash)} gardés pour l'impôt sur les retraits` : ""}${m.taxGap > 0 ? TL` · <b class="delta-neg">manque ${chf(m.taxGap)} pour l'impôt</b>` : ""}</small>`;
   $("g-cash").querySelector(".fill").style.width = (cashC > 0 ? cashLeft / cashC * 100 : 0) + "%";
 
   // Ce qui est possible
   $("s-pmax").textContent = chf(sol.pMax);
-  $("s-pmax-d").innerHTML = `Limité par <b>${sol.by}</b>. Revenus : ${short(sol.pInc)} · fonds propres : ${short(sol.pEq)} · durs : ${short(sol.pHard)}`;
-  const delta = d => `<b class="${d >= 0 ? "delta-pos" : "delta-neg"}">${d >= 0 ? "marge" : "manque"} ${chf(Math.abs(d))}</b>`;
+  $("s-pmax-d").innerHTML = TL`Limité par <b>${sol.by}</b>. Revenus : ${short(sol.pInc)} · fonds propres : ${short(sol.pEq)} · durs : ${short(sol.pHard)}`;
+  const delta = d => `<b class="${d >= 0 ? "delta-pos" : "delta-neg"}">${d >= 0 ? tr("marge") : tr("manque")} ${chf(Math.abs(d))}</b>`;
   const dInc = income(S) - req.reqIncome;
-  $("s-inc").textContent = chf(req.reqIncome) + " / an";
-  $("s-inc-d").innerHTML = `Vous : ${chf(income(S))} · ${delta(dInc)} · soit ${chf(req.reqIncome / 12)} / mois`;
+  $("s-inc").textContent = chf(req.reqIncome) + tr(" / an");
+  $("s-inc-d").innerHTML = TL`Vous : ${chf(income(S))} · ${delta(dInc)} · soit ${chf(req.reqIncome / 12)} / mois`;
   if (req.impossible) {
-    $("s-eq").textContent = "Hors de portée";
-    $("s-eq-d").innerHTML = `Même sans hypothèque, l'entretien et les autres charges dépassent ${S.ratioMax} % du revenu.`;
+    $("s-eq").textContent = tr("Hors de portée");
+    $("s-eq-d").innerHTML = TL`Même sans hypothèque, l'entretien et les autres charges dépassent ${S.ratioMax} % du revenu.`;
   } else {
     $("s-eq").textContent = chf(req.reqTotal);
-    $("s-eq-d").innerHTML = `Total : vous ${chf(m.eq.total)} · ${delta(m.eq.total - req.reqTotal)}<br>`
-      + `Dont durs (hors 2<sup>e</sup> pilier) : minimum ${chf(req.reqHard)} · vous ${chf(m.eq.hard)} · ${delta(m.eq.hard - req.reqHard)}`;
+    $("s-eq-d").innerHTML = TL`Total : vous ${chf(m.eq.total)} · ${delta(m.eq.total - req.reqTotal)}<br>`
+      + TL`Dont durs (hors 2<sup>e</sup> pilier) : minimum ${chf(req.reqHard)} · vous ${chf(m.eq.hard)} · ${delta(m.eq.hard - req.reqHard)}`;
   }
 
   // Tallies
   const allocY = allocYear(S);
-  $("t-income").textContent = `allocations ${chf(allocY)}/an`;
-  $("t-retenu").textContent = chf(income(S)) + " / an";
+  $("t-income").textContent = TL`allocations ${chf(allocY)}/an`;
+  $("t-retenu").textContent = chf(income(S)) + tr(" / an");
   const bonusTot = S.bonus1 + S.bonus2, noBonus = bonusTot <= 0;
   $("field-bonusPct").classList.toggle("off", noBonus);
   $("in-bonusPct").disabled = noBonus;
-  $("hint-bonusPct").textContent = noBonus ? "Aucun bonus saisi : rien à retenir."
-    : `Soit ${chf(bonusTot * S.bonusPct / 100)} retenus sur ${chf(bonusTot)}. Souvent la moyenne des 3 dernières années.`;
+  $("hint-bonusPct").textContent = noBonus ? tr("Aucun bonus saisi : rien à retenir.")
+    : TL`Soit ${chf(bonusTot * S.bonusPct / 100)} retenus sur ${chf(bonusTot)}. Souvent la moyenne des 3 dernières années.`;
   const noKids = S.kids <= 0;
   $("allocGroup").classList.toggle("off", noKids);
   $("allocCount").disabled = noKids;
-  $("hint-alloc").textContent = noKids ? "Aucun enfant : pas d'allocation."
-    : `Soit ${chf(allocY)} par an pour ${S.kids} enfant${S.kids > 1 ? "s" : ""}.`;
+  $("hint-alloc").textContent = noKids ? tr("Aucun enfant : pas d'allocation.")
+    : (S.kids > 1 ? TL`Soit ${chf(allocY)} par an pour ${S.kids} enfants.` : TL`Soit ${chf(allocY)} par an pour 1 enfant.`);
   for (let i = 1; i <= ALLOC_N; i++) $("field-ak" + i).hidden = i > S.kids;
-  const conv = (k, txt) => { const y = perY(S, k), t = `<b>Soit ${S[PER[k].mode] === "mois" ? chf(y) + " par an" : chf(y / 12) + " par mois"}.</b> ${txt}`; $("hint-" + PER[k].m).innerHTML = $("hint-" + PER[k].y).innerHTML = t; };
-  conv("resMain", "Loyer ou charges de votre logement actuel. Ajouté aux charges théoriques de la banque.");
-  conv("debt", "Leasing, crédit privé, pension alimentaire versée. Déduits du revenu retenu par la banque.");
-  for (const p of [1, 2]) $("hint-birth" + p).textContent = hasBirth(S["birth" + p]) ? `${ageOf(S["birth" + p])} ans` : "";
+  const conv = (k, txt) => { const y = perY(S, k), t = TL`<b>Soit ${S[PER[k].mode] === "mois" ? chf(y) + tr(" par an") : chf(y / 12) + tr(" par mois")}.</b> ${txt}`; $("hint-" + PER[k].m).innerHTML = $("hint-" + PER[k].y).innerHTML = t; };
+  conv("resMain", tr("Loyer ou charges de votre logement actuel. Ajouté aux charges théoriques de la banque."));
+  conv("debt", tr("Leasing, crédit privé, pension alimentaire versée. Déduits du revenu retenu par la banque."));
+  for (const p of [1, 2]) $("hint-birth" + p).textContent = hasBirth(S["birth" + p]) ? TL`${ageOf(S["birth" + p])} ans` : "";
   if (m.feeGE) {
     $("hint-cedReprise").textContent = S.cedReprise > 0
-      ? `Nouvelle cédule : ${chf(m.feeGE.ced.montant)} au lieu de ${chf(m.loan)}. Le prix de reprise convenu avec le vendeur n'est pas compté.`
-      : "Montant des cédules existantes que vous reprenez au vendeur. Laissez 0 pour en créer une nouvelle sur toute l'hypothèque.";
+      ? TL`Nouvelle cédule : ${chf(m.feeGE.ced.montant)} au lieu de ${chf(m.loan)}. Le prix de reprise convenu avec le vendeur n'est pas compté.`
+      : tr("Montant des cédules existantes que vous reprenez au vendeur. Laissez 0 pour en créer une nouvelle sur toute l'hypothèque.");
     const v = m.feeGE.vente, c = m.feeGE.ced, line = (n, x) => `<span>${n}</span><b>${chf(x)}</b>`;
     $("ge-total").textContent = `${chf(m.fees)} · ${pc(m.fees / m.P)}`;
-    $("ge-detail").innerHTML = `<div class="ge-col"><h4>Acte de vente</h4>${line(`Droits d'enregistrement ${GE_V.droits} %`, v.droits)}${v.red ? line("Réduction Casatax", -v.red) : ""}${line(`Registre foncier ${GE_V.rf} %`, v.rf)}${line("Notaire (barème)", v.notaire)}${line(`TVA ${GE_TVA} % et frais divers`, v.tva + v.divers)}${line("Total vente", v.total)}</div>`
-      + (c.montant ? `<div class="ge-col"><h4>Cédule hypothécaire de ${short(c.montant)}</h4>${line(`Droits ${GE_C.droits} %`, c.droits)}${c.red ? line(`Réduction Casatax (${CED_RED * 100} %)`, -c.red) : ""}${line(`Registre foncier ${GE_C.rf} %`, c.rf)}${line("Notaire (barème)", c.notaire)}${line(`TVA ${GE_TVA} % et frais divers`, c.tva + c.divers)}${line("Total cédule", c.total)}</div>` : "")
-      + `<p class="hint">${S.cedReprise > 0 ? "" : "Cédule calculée sur toute l'hypothèque. "}Source : calculateur de la <a href="https://notaires-geneve.ch/fr/frais-immobiliers" target="_blank" rel="noopener">Chambre des notaires de Genève</a>.</p>`;
+    $("ge-detail").innerHTML = `<div class="ge-col"><h4>${tr("Acte de vente")}</h4>${line(TL`Droits d'enregistrement ${GE_V.droits} %`, v.droits)}${v.red ? line(tr("Réduction Casatax"), -v.red) : ""}${line(TL`Registre foncier ${GE_V.rf} %`, v.rf)}${line(tr("Notaire (barème)"), v.notaire)}${line(TL`TVA ${GE_TVA} % et frais divers`, v.tva + v.divers)}${line(tr("Total vente"), v.total)}</div>`
+      + (c.montant ? `<div class="ge-col"><h4>${TL`Cédule hypothécaire de ${short(c.montant)}`}</h4>${line(TL`Droits ${GE_C.droits} %`, c.droits)}${c.red ? line(TL`Réduction Casatax (${CED_RED * 100} %)`, -c.red) : ""}${line(TL`Registre foncier ${GE_C.rf} %`, c.rf)}${line(tr("Notaire (barème)"), c.notaire)}${line(TL`TVA ${GE_TVA} % et frais divers`, c.tva + c.divers)}${line(tr("Total cédule"), c.total)}</div>` : "")
+      + `<p class="hint">${S.cedReprise > 0 ? "" : tr("Cédule calculée sur toute l'hypothèque. ")}${tr("Source : calculateur de la")} <a href="https://notaires-geneve.ch/fr/frais-immobiliers" target="_blank" rel="noopener">${tr("Chambre des notaires de Genève")}</a>.</p>`;
   }
-  $("hint-feesPct").textContent = `Soit ${chf(m.fees)} pour ce prix.`;
-  $("hint-feesChf").textContent = `Soit ${pc(m.fees / m.P)} du prix.`;
-  $("b-sum").innerHTML = `Prix <b>${chf(m.P)}</b> · frais d'achat ${chf(m.fees)} (${pc(m.fees / m.P)})`;
-  $("h-sum").innerHTML = `Taux théorique <b>${S.rate}&nbsp;%</b> · charges max. <b>${S.ratioMax}&nbsp;%</b> · entretien ${S.maintPct}&nbsp;% · `
-    + `${S.secondary ? "résidence secondaire : " : ""}1<sup>er</sup> rang ${H.rank1Pct}&nbsp;% · financement max. ${H.ltvMax}&nbsp;% · 2<sup>e</sup> rang en ${m.years} ans · retraite ${S.retireAge} ans`;
-  $("hint-realChargesPct").innerHTML = `Soit ${chf(S.realCharges)} par mois (${chf(S.realCharges * 12)} par an). `
-    + (S.realChargesPct === S.maintPct ? "Forfait de la banque repris." : `Forfait de la banque : ${S.maintPct} %. <button type="button" class="linkbtn" id="useForfaitPct">Reprendre le forfait</button>`);
+  $("hint-feesPct").textContent = TL`Soit ${chf(m.fees)} pour ce prix.`;
+  $("hint-feesChf").textContent = TL`Soit ${pc(m.fees / m.P)} du prix.`;
+  $("b-sum").innerHTML = TL`Prix <b>${chf(m.P)}</b> · frais d'achat ${chf(m.fees)} (${pc(m.fees / m.P)})`;
+  $("h-sum").innerHTML = TL`Taux théorique <b>${S.rate}&nbsp;%</b> · charges max. <b>${S.ratioMax}&nbsp;%</b> · entretien ${S.maintPct}&nbsp;% · `
+    + TL`${S.secondary ? tr("résidence secondaire : ") : ""}1<sup>er</sup> rang ${H.rank1Pct}&nbsp;% · financement max. ${H.ltvMax}&nbsp;% · 2<sup>e</sup> rang en ${m.years} ans · retraite ${S.retireAge} ans`;
+  $("hint-realChargesPct").innerHTML = TL`Soit ${chf(S.realCharges)} par mois (${chf(S.realCharges * 12)} par an). `
+    + (S.realChargesPct === S.maintPct ? tr("Forfait de la banque repris.") : TL`Forfait de la banque : ${S.maintPct} %. <button type="button" class="linkbtn" id="useForfaitPct">Reprendre le forfait</button>`);
   $("hint-realCharges").innerHTML = S.realChargesAuto
-    ? "Forfait de la banque repris. Saisissez vos charges PPE et votre entretien réels."
-    : `Forfait de la banque : ${chf(m.maint / 12)} / mois. <button type="button" class="linkbtn" id="useForfait">Reprendre le forfait</button>`;
-  $("hint-maintPct").textContent = `Soit ${chf(m.maint)} par an, ${chf(m.maint / 12)} par mois.`;
+    ? tr("Forfait de la banque repris. Saisissez vos charges PPE et votre entretien réels.")
+    : TL`Forfait de la banque : ${chf(m.maint / 12)} / mois. <button type="button" class="linkbtn" id="useForfait">Reprendre le forfait</button>`;
+  $("hint-maintPct").textContent = TL`Soit ${chf(m.maint)} par an, ${chf(m.maint / 12)} par mois.`;
   const who = [1, 2].map(p => [S["inc" + p], S["bonus" + p], hasBirth(S["birth" + p]) ? ageOf(S["birth" + p]) : null, S["name" + p]]).filter(p => p[0] > 0)
-    .map(p => `${esc(p[3])} ${short(p[0])}${p[1] ? " + bonus " + short(p[1]) : ""}${p[2] != null ? ` (${p[2]} ans)` : ""}`);
-  $("m-sum").innerHTML = `${who.join(" · ") || "Aucun salaire"} · ${S.kids} enfant${S.kids > 1 ? "s" : ""} · revenu retenu <b>${chf(income(S))}</b>`;
+    .map(p => `${esc(p[3])} ${short(p[0])}${p[1] ? tr(" + bonus ") + short(p[1]) : ""}${p[2] != null ? TL` (${p[2]} ans)` : ""}`);
+  $("m-sum").innerHTML = `${who.join(" · ") || tr("Aucun salaire")} · ${S.kids > 1 ? TL`${S.kids} enfants` : TL`${S.kids} enfant`} · ${tr("revenu retenu")} <b>${chf(income(S))}</b>`;
   // Étape « Fonds propres » : ce que les personnes ont (tout retiré, sans mise en gage), net d'impôt ;
   // la part réellement investie se choisit dans la structure du financement
   const eq = m.eq, av = availEquity(S), e1 = av.per[1].net, e2 = av.per[2].net, eSum = e1 + e2;
   // Totaux affichés avant l'impôt sur versement anticipé (payé à part avec l'épargne)
   const gTot = av.total + av.taxCash, gHard = av.hard + av.taxCash;
   $("t-fp").textContent = `totaux ${chf(gTot)}`;
-  $("t-hard").textContent = `${chf(gTot)} · dont durs ${chf(gHard)}`;
-  const taxHint = (t, w) => w > 0 ? `Soit ${chf(t)} d'impôt sur ${chf(w)} retirés (${pc(t / w)}). Facturé à part, à payer avec l'épargne : il n'est pas déduit du retrait.` : "Aucun retrait de 2e ou 3e pilier.";
+  $("t-hard").textContent = TL`${chf(gTot)} · dont durs ${chf(gHard)}`;
+  const taxHint = (t, w) => w > 0 ? TL`Soit ${chf(t)} d'impôt sur ${chf(w)} retirés (${pc(t / w)}). Facturé à part, à payer avec l'épargne : il n'est pas déduit du retrait.` : tr("Aucun retrait de 2e ou 3e pilier.");
   $("hint-taxPct").textContent = $("hint-taxChf").textContent = taxHint(eq.tax, eq.W);
   for (const p of [1, 2]) $("hint-taxPct" + p).textContent = $("hint-taxChf" + p).textContent = taxHint(eq.per[p].tax, eq.per[p].w);
-  $("hint-pledge").textContent = `Reste dans le pilier : ni retiré, ni imposé. Réduit seulement le 2e rang à amortir. Maximum ${chf(eq.L + eq.T)}.`
-    + (m.pledged < eq.pledge ? ` Ici, ${chf(m.pledged)} suffisent à couvrir tout le 2e rang.` : "");
+  $("hint-pledge").textContent = TL`Reste dans le pilier : ni retiré, ni imposé. Réduit seulement le 2e rang à amortir. Maximum ${chf(eq.L + eq.T)}.`
+    + (m.pledged < eq.pledge ? TL` Ici, ${chf(m.pledged)} suffisent à couvrir tout le 2e rang.` : "");
   $("t-eq1").textContent = "net " + short(e1);
   $("t-eq2").textContent = "net " + short(e2);
   const sh1 = eSum > 0 ? e1 / eSum : 0.5;
   $("sp1").innerHTML = `${esc(S.name1)} <b>${eSum > 0 ? pc(sh1, 0) : "–"}</b>`;
   $("sp2").innerHTML = `<b>${eSum > 0 ? pc(1 - sh1, 0) : "–"}</b> ${esc(S.name2)}`;
   document.querySelectorAll(".pname").forEach(el => { el.textContent = S["name" + el.dataset.p]; });
-  document.querySelectorAll(".pen").forEach(b => b.setAttribute("aria-label", "Renommer " + S["name" + b.dataset.p]));
+  document.querySelectorAll(".pen").forEach(b => b.setAttribute("aria-label", tr("Renommer ") + S["name" + b.dataset.p]));
   // Par personne : épargne, donation et vente (moins l'impôt sur les retraits, qu'elles paient), puis 2e et 3e pilier
   const parts = p => { const o = av.per[p]; return [["cash", o.net - o.w], ["lpp", o.wl], ["3a", o.wt]]; };
   const seg = ([k, v]) => `<div style="flex-basis:${eSum > 0 ? v / eSum * 100 : 0}%;background:var(--c-${k})"></div>`;
   $("spbar").innerHTML = parts(1).map(seg).join("") + (e1 > 0 && e2 > 0 ? '<div class="sep"></div>' : "") + parts(2).map(seg).join("");
-  const kinds = [["cash", av.taxCash > 0 ? "Épargne, donation, vente, après impôt" : "Épargne, donation, vente", av.vC], ["lpp", "2<sup>e</sup> pilier", av.lpp], ["3a", S.secondary ? "3<sup>e</sup> pilier B" : "3<sup>e</sup> pilier", av.p3]].filter(k => !S.secondary || k[0] !== "lpp");
+  const kinds = [["cash", av.taxCash > 0 ? tr("Épargne, donation, vente, après impôt") : tr("Épargne, donation, vente"), av.vC], ["lpp", tr("2<sup>e</sup> pilier"), av.lpp], ["3a", S.secondary ? tr("3<sup>e</sup> pilier B") : tr("3<sup>e</sup> pilier"), av.p3]].filter(k => !S.secondary || k[0] !== "lpp");
   $("splg").innerHTML = kinds.map(([k, n, v]) => `<span><i class="sw" style="background:var(--c-${k})"></i>${n} <b>${short(v)}</b></span>`).join("")
-    + (av.taxCash > 0 ? `<span>Impôt sur les retraits, gardé sur l'épargne <b>${short(av.taxCash)}</b></span>` : "")
-    + (av.taxGap > 0 ? `<span class="delta-neg">Épargne insuffisante pour l'impôt : manque <b>${short(av.taxGap)}</b></span>` : "");
+    + (av.taxCash > 0 ? TL`<span>Impôt sur les retraits, gardé sur l'épargne <b>${short(av.taxCash)}</b></span>` : "")
+    + (av.taxGap > 0 ? TL`<span class="delta-neg">Épargne insuffisante pour l'impôt : manque <b>${short(av.taxGap)}</b></span>` : "");
   $("spbar2").innerHTML = $("spbar").innerHTML;
   $("splg2").innerHTML = $("splg").innerHTML;
-  $("f-sum").innerHTML = `Fonds propres totaux <b>${chf(gTot)}</b> · dont durs ${chf(gHard)}`;
+  $("f-sum").innerHTML = TL`Fonds propres totaux <b>${chf(gTot)}</b> · dont durs ${chf(gHard)}`;
 
   // Structure
   const segs = [
-    ["Fonds propres", m.apport, "var(--c-eq)"],
-    ["1er rang", m.rank1, "var(--c-r1)"],
-    ["2e rang", m.rank2, "var(--c-r2)"]
+    [tr("Fonds propres"), m.apport, "var(--c-eq)"],
+    [tr("1er rang"), m.rank1, "var(--c-r1)"],
+    [tr("2e rang"), m.rank2, "var(--c-r2)"]
   ];
   // À la retraite : pas de 2e rang ; la part non financée apparaît en rouge
   if (H.retired) segs.pop();
-  if (m.gap > 0) segs.push(["Fonds propres manquants", m.gap, "var(--bad)"]);
+  if (m.gap > 0) segs.push([tr("Fonds propres manquants"), m.gap, "var(--bad)"]);
   // Ventilation : montant investi par source ; ce qui n'est pas pris des piliers y reste
   const partial = S.vC != null || S.vL != null || S.vT != null;
   const feesCash = Math.min(m.fees, eq.vC);
-  $("hint-vC").textContent = `+ ${chf(feesCash)} de frais d'achat${eq.taxCash > 0 ? ` + ${chf(eq.taxCash)} d'impôt sur versement anticipé` : ""} · sur ${chf(eq.C)}${eq.unused > 0 ? ` · non investi ${chf(eq.unused)}` : ""}`;
-  $("hint-vL").textContent = `Sur ${chf(eq.L - eq.pL)}${eq.pL ? ` (hors ${chf(eq.pL)} mis en gage)` : ""}${eq.L - eq.pL - eq.vL > 0 ? ` · reste dans le pilier ${chf(eq.L - eq.pL - eq.vL)}` : ""}`;
-  $("hint-vT").textContent = `Sur ${chf(eq.T - eq.pT)}${eq.pT ? ` (hors ${chf(eq.pT)} mis en gage)` : ""}${eq.T - eq.pT - eq.vT > 0 ? ` · reste dans le pilier ${chf(eq.T - eq.pT - eq.vT)}` : ""}`;
-  $("apport-v").textContent = `apport ${chf(m.apport)} · ${pc(m.apport / m.P)} du prix`;
-  $("apport-h").innerHTML = (m.apport < minEq * m.P - 0.5 ? `Fonds propres insuffisants pour atteindre le minimum de ${pc(minEq, 0)}. ` : "")
-    + (m.taxGap > 0 ? `<b class="delta-neg">Épargne insuffisante pour payer l'impôt sur les retraits : il manque ${chf(m.taxGap)}.</b> ` : "")
-    + (S.secondary ? `Frais d'achat ${chf(m.fees)}. Résidence secondaire : ni 2<sup>e</sup> pilier, ni 3<sup>e</sup> pilier bancaire ; seul le 3<sup>e</sup> pilier B (assurance) peut être utilisé.`
-      : `Impôt sur les retraits ${chf(eq.tax)}, payé à part avec l'épargne · frais d'achat ${chf(m.fees)}. Le 2<sup>e</sup> et le 3<sup>e</sup> pilier non retirés restent dans les piliers.`)
-    + (partial ? ` <button type="button" class="linkbtn" id="allIn">Tout investir</button>` : "");
+  $("hint-vC").textContent = TL`+ ${chf(feesCash)} de frais d'achat${eq.taxCash > 0 ? TL` + ${chf(eq.taxCash)} d'impôt sur versement anticipé` : ""} · sur ${chf(eq.C)}${eq.unused > 0 ? TL` · non investi ${chf(eq.unused)}` : ""}`;
+  $("hint-vL").textContent = TL`Sur ${chf(eq.L - eq.pL)}${eq.pL ? TL` (hors ${chf(eq.pL)} mis en gage)` : ""}${eq.L - eq.pL - eq.vL > 0 ? TL` · reste dans le pilier ${chf(eq.L - eq.pL - eq.vL)}` : ""}`;
+  $("hint-vT").textContent = TL`Sur ${chf(eq.T - eq.pT)}${eq.pT ? TL` (hors ${chf(eq.pT)} mis en gage)` : ""}${eq.T - eq.pT - eq.vT > 0 ? TL` · reste dans le pilier ${chf(eq.T - eq.pT - eq.vT)}` : ""}`;
+  $("apport-v").textContent = TL`apport ${chf(m.apport)} · ${pc(m.apport / m.P)} du prix`;
+  $("apport-h").innerHTML = (m.apport < minEq * m.P - 0.5 ? TL`Fonds propres insuffisants pour atteindre le minimum de ${pc(minEq, 0)}. ` : "")
+    + (m.taxGap > 0 ? TL`<b class="delta-neg">Épargne insuffisante pour payer l'impôt sur les retraits : il manque ${chf(m.taxGap)}.</b> ` : "")
+    + (S.secondary ? TL`Frais d'achat ${chf(m.fees)}. Résidence secondaire : ni 2<sup>e</sup> pilier, ni 3<sup>e</sup> pilier bancaire ; seul le 3<sup>e</sup> pilier B (assurance) peut être utilisé.`
+      : TL`Impôt sur les retraits ${chf(eq.tax)}, payé à part avec l'épargne · frais d'achat ${chf(m.fees)}. Le 2<sup>e</sup> et le 3<sup>e</sup> pilier non retirés restent dans les piliers.`)
+    + (partial ? TL` <button type="button" class="linkbtn" id="allIn">Tout investir</button>` : "");
   const em = $("eqmin");
   em.style.left = minEq * 100 + "%";   // fonds propres à gauche
-  em.querySelector("span").textContent = `min ${pc(minEq, 0)}`;
+  em.querySelector("span").textContent = TL`min ${pc(minEq, 0)}`;
   em.classList.toggle("bad", !okEq);
   // De gauche à droite : fonds propres, fonds propres manquants, 1er rang, 2e rang
   // La part du 2e rang garantie par la mise en gage apparaît hachurée, à la suite du 2e rang
   const PLEDGE_BG = "repeating-linear-gradient(135deg, var(--c-r2) 0 5px, var(--c-lpp) 5px 9px)";
-  const order = ["Fonds propres", "Fonds propres manquants", "1er rang", "2e rang", "Mise en gage"];
-  const bar = segs.flatMap(sg => sg[0] === "2e rang" && m.pledged > 0 ? [["2e rang", sg[1] - m.pledged, sg[2]], ["Mise en gage", m.pledged, PLEDGE_BG]] : [sg]);
-  $("stack").innerHTML = bar.sort((a, b) => order.indexOf(a[0]) - order.indexOf(b[0])).map(([n, v, c]) => `<div style="flex-basis:${v / m.P * 100}%;background:${c}" title="${n === "Mise en gage" ? "2e rang garanti par la mise en gage" : n} : ${chf(v)} · ${pc(v / m.P, 2)} du prix">${v / m.P > 0.09 ? pc(v / m.P, 0) : ""}</div>`).join("");
-  $("t-ltv").textContent = `hypothèque ${pc(m.ltv)} du prix`;
+  const order = [tr("Fonds propres"), tr("Fonds propres manquants"), tr("1er rang"), tr("2e rang"), tr("Mise en gage")];
+  const bar = segs.flatMap(sg => sg[0] === tr("2e rang") && m.pledged > 0 ? [[tr("2e rang"), sg[1] - m.pledged, sg[2]], [tr("Mise en gage"), m.pledged, PLEDGE_BG]] : [sg]);
+  $("stack").innerHTML = bar.sort((a, b) => order.indexOf(a[0]) - order.indexOf(b[0])).map(([n, v, c]) => `<div style="flex-basis:${v / m.P * 100}%;background:${c}" title="${n === tr("Mise en gage") ? tr("2e rang garanti par la mise en gage") : n} : ${chf(v)} · ${TL`${pc(v / m.P, 2)} du prix`}">${v / m.P > 0.09 ? pc(v / m.P, 0) : ""}</div>`).join("");
+  $("t-ltv").textContent = TL`hypothèque ${pc(m.ltv)} du prix`;
   const lg = [
     ...segs.map(([n, v, c]) => [n.replace(/(\d)(er|e) /, "$1<sup>$2</sup> "), v, c]),
-    ["Frais d'achat", m.fees, "var(--c-fee)"]
+    [tr("Frais d'achat"), m.fees, "var(--c-fee)"]
   ];
   // (i) des frais d'achat : ce qui est compris et combien
   {
@@ -1650,40 +1719,40 @@ function update(skip) {
     let h;
     if (S.feesMode === "ge" && m.feeGE) {
       const v = m.feeGE.vente, c = m.feeGE.ced;
-      h = `<p><b>Barème des notaires de Genève</b>, pour un prix de ${chf(m.P)}${S.secondary ? " (résidence secondaire, sans Casatax)" : ""} :</p><ul>`
-        + li(`Droits de mutation (${GE_V.droits} %)`, v.droits) + (v.red ? li("Réduction Casatax", -v.red) : "")
-        + li("Registre foncier", v.rf) + li("Notaire, TVA et frais divers", v.notaire + v.tva + v.divers)
-        + (c.montant ? li(`Cédule hypothécaire de ${chf(c.montant)} (droits${c.red ? " après Casatax" : ""}, registre foncier, notaire, TVA)`, c.total) : "")
+      h = TL`<p><b>Barème des notaires de Genève</b>, pour un prix de ${chf(m.P)}${S.secondary ? tr(" (résidence secondaire, sans Casatax)") : ""} :</p><ul>`
+        + li(TL`Droits de mutation (${GE_V.droits} %)`, v.droits) + (v.red ? li(tr("Réduction Casatax"), -v.red) : "")
+        + li(tr("Registre foncier"), v.rf) + li(tr("Notaire, TVA et frais divers"), v.notaire + v.tva + v.divers)
+        + (c.montant ? li(TL`Cédule hypothécaire de ${chf(c.montant)} (droits${c.red ? tr(" après Casatax") : ""}, registre foncier, notaire, TVA)`, c.total) : "")
         + `</ul>`;
-    } else if (S.feesMode === "chf") h = `<p>Montant saisi pour les frais d'achat : droits de mutation, notaire, registre foncier et cédule hypothécaire.</p>`;
-    else h = `<p><b>${S.feesPct} % du prix</b> de ${chf(m.P)} : droits de mutation, notaire, registre foncier et cédule hypothécaire (estimation selon le canton).</p>`;
-    $("info-fees").innerHTML = IB_CLOSE + h + `<p>Total <b>${chf(m.fees)}</b>, payé en fonds propres durs en plus de l'apport ; il n'est pas financé par la banque.</p>`;
+    } else if (S.feesMode === "chf") h = TL`<p>Montant saisi pour les frais d'achat : droits de mutation, notaire, registre foncier et cédule hypothécaire.</p>`;
+    else h = TL`<p><b>${S.feesPct} % du prix</b> de ${chf(m.P)} : droits de mutation, notaire, registre foncier et cédule hypothécaire (estimation selon le canton).</p>`;
+    $("info-fees").innerHTML = IB_CLOSE + h + TL`<p>Total <b>${chf(m.fees)}</b>, payé en fonds propres durs en plus de l'apport ; il n'est pas financé par la banque.</p>`;
   }
-  const feeInfo = `<button type="button" class="info" aria-controls="info-fees" aria-expanded="${!$("info-fees").hidden}" aria-label="Explication : frais d'achat">i</button>`;
+  const feeInfo = `<button type="button" class="info" aria-controls="info-fees" aria-expanded="${!$("info-fees").hidden}" aria-label="${tr("Explication : frais d'achat")}">i</button>`;
   $("legend").innerHTML = lg.map(([n, v, c]) => `<div class="lg"><i style="background:${c}"></i>${n === "Frais d'achat" ? `<span class="lg-info">${n} ${feeInfo}</span>` : `<span>${n}</span>`}<b>${chf(v)}</b></div>`).join("")
-    + `<div class="lg"><i style="background:linear-gradient(135deg, var(--c-r1) 50%, var(--c-r2) 50%)"></i><span class="lg-info">Hypothèque totale ${AIDE.hypothequeTotale ? `<button type="button" class="info" aria-controls="info-loan" aria-expanded="${!$("info-loan").hidden}" aria-label="Explication : hypothèque totale">i</button>` : ""}</span><b>${chf(m.loan)}</b></div>`
-    + (m.pledged > 0 ? `<div class="lg"><i style="background:${PLEDGE_BG}"></i><span>dont 2<sup>e</sup> rang garanti par la mise en gage</span><b>${chf(m.pledged)}</b></div>` : "")
-    + (m.unused > 0 ? `<div class="lg"><i style="background:transparent;border:1px dashed var(--line)"></i><span>Fonds propres non investis</span><b>${chf(m.unused)}</b></div>` : "")
-    + (m.avail < 0 ? `<div class="lg"><i style="background:var(--bad)"></i><span>Frais non couverts</span><b>${chf(-m.avail)}</b></div>` : "");
+    + `<div class="lg"><i style="background:linear-gradient(135deg, var(--c-r1) 50%, var(--c-r2) 50%)"></i><span class="lg-info">${tr("Hypothèque totale")} ${AIDE.hypothequeTotale ? `<button type="button" class="info" aria-controls="info-loan" aria-expanded="${!$("info-loan").hidden}" aria-label="${tr("Explication : hypothèque totale")}">i</button>` : ""}</span><b>${chf(m.loan)}</b></div>`
+    + (m.pledged > 0 ? `<div class="lg"><i style="background:${PLEDGE_BG}"></i><span>${tr("dont 2<sup>e</sup> rang garanti par la mise en gage")}</span><b>${chf(m.pledged)}</b></div>` : "")
+    + (m.unused > 0 ? `<div class="lg"><i style="background:transparent;border:1px dashed var(--line)"></i><span>${tr("Fonds propres non investis")}</span><b>${chf(m.unused)}</b></div>` : "")
+    + (m.avail < 0 ? `<div class="lg"><i style="background:var(--bad)"></i><span>${tr("Frais non couverts")}</span><b>${chf(-m.avail)}</b></div>` : "");
 
   // Charges
   const realInt = m.loan * S.realRate / 100;
   const rows = [
-    [`Intérêts (${S.rate} % / ${S.realRate} %)`, m.interest, realInt],
-    [`Amortissement 2<sup>e</sup> rang (${eff(S).retired ? "aucun, retraite" : m.years + " ans" + (m.pledged > 0 ? ", hors part gagée" : "")})`, m.amort, m.amort],
-    [`Entretien et frais (${S.maintPct} % / ${S.realChargesMode === "pct" ? S.realChargesPct + " %" : "réel"})`, m.maint, S.realCharges * 12],
-    ...(m.mainHome > 0 ? [["Résidence principale (logement actuel)", m.mainHome, m.mainHome]] : [])
+    [TL`Intérêts (${S.rate} % / ${S.realRate} %)`, m.interest, realInt],
+    [TL`Amortissement 2<sup>e</sup> rang (${eff(S).retired ? tr("aucun, retraite") : TL`${m.years} ans` + (m.pledged > 0 ? tr(", hors part gagée") : "")})`, m.amort, m.amort],
+    [TL`Entretien et frais (${S.maintPct} % / ${S.realChargesMode === "pct" ? S.realChargesPct + " %" : tr("réel")})`, m.maint, S.realCharges * 12],
+    ...(m.mainHome > 0 ? [[tr("Résidence principale (logement actuel)"), m.mainHome, m.mainHome]] : [])
   ];
   const tB = rows.reduce((a, r) => a + r[1], 0), tR = rows.reduce((a, r) => a + r[2], 0);
   $("costs").innerHTML = rows.map(r => `<tr><td>${r[0]}</td><td>${nf.format(Math.round(r[1]))}</td><td>${nf.format(Math.round(r[1] / 12))}</td><td>${nf.format(Math.round(r[2] / 12))}</td></tr>`).join("")
-    + `<tr class="total"><td>Total CHF</td><td>${nf.format(Math.round(tB))}</td><td>${nf.format(Math.round(tB / 12))}</td><td>${nf.format(Math.round(tR / 12))}</td></tr>`;
+    + `<tr class="total"><td>${tr("Total CHF")}</td><td>${nf.format(Math.round(tB))}</td><td>${nf.format(Math.round(tB / 12))}</td><td>${nf.format(Math.round(tR / 12))}</td></tr>`;
   $("k-real").textContent = chf(tR / 12);
   LAST.keys = { inc: income(S), apport: m.apport, fees: invFees, wTax: Math.max(0, m.eq.taxCash || 0), real: tR / 12 };
   const diff = tR / 12 - S.rent;
   // Résidence secondaire : pas de comparaison avec le loyer actuel (on garde son logement)
   $("rentNote").innerHTML = S.rent > 0 && !S.secondary
-    ? `Coût réel estimé ${chf(tR / 12)} par mois, soit <b class="${diff <= 0 ? "delta-pos" : "delta-neg"}">${chf(Math.abs(diff))} ${diff <= 0 ? "de moins" : "de plus"}</b> que votre loyer actuel. L'amortissement constitue une épargne, il peut aussi passer par le 3<sup>e</sup> pilier (amortissement indirect).`
-    : `Coût réel estimé ${chf(tR / 12)} par mois, amortissement compris.`;
+    ? TL`Coût réel estimé ${chf(tR / 12)} par mois, soit <b class="${diff <= 0 ? "delta-pos" : "delta-neg"}">${chf(Math.abs(diff))} ${diff <= 0 ? tr("de moins") : tr("de plus")}</b> que votre loyer actuel. L'amortissement constitue une épargne, il peut aussi passer par le 3<sup>e</sup> pilier (amortissement indirect).`
+    : TL`Coût réel estimé ${chf(tR / 12)} par mois, amortissement compris.`;
 
   drawChart(m, sol);
   drawRates();
@@ -1726,16 +1795,16 @@ function chartTip(e) {
   const m = model(S, P);
   let zone, why;
   if (m.loan <= 0) {
-    zone = "Pas d'hypothèque";
-    why = `Votre apport couvre tout le prix. Seuls l'entretien (${S.maintPct}&nbsp;% du prix) et vos autres charges comptent : la pente est faible.`;
+    zone = tr("Pas d'hypothèque");
+    why = TL`Votre apport couvre tout le prix. Seuls l'entretien (${S.maintPct}&nbsp;% du prix) et vos autres charges comptent : la pente est faible.`;
   } else if (m.rank2 <= 0) {
-    zone = "1<sup>er</sup> rang seulement";
-    why = `Chaque franc emprunté coûte ${S.rate}&nbsp;% d'intérêts théoriques par an, plus l'entretien. Pas d'amortissement obligatoire.`;
+    zone = tr("1<sup>er</sup> rang seulement");
+    why = TL`Chaque franc emprunté coûte ${S.rate}&nbsp;% d'intérêts théoriques par an, plus l'entretien. Pas d'amortissement obligatoire.`;
   } else {
-    zone = "Avec un 2<sup>e</sup> rang";
-    why = `L'hypothèque dépasse ${eff(S).rank1Pct}&nbsp;% du prix. La partie en plus coûte ${S.rate}&nbsp;% d'intérêts et s'amortit en ${m.years}&nbsp;ans (≈ ${(100 / m.years).toFixed(1)}&nbsp;% par an) : la pente est plus forte.`;
+    zone = tr("Avec un 2<sup>e</sup> rang");
+    why = TL`L'hypothèque dépasse ${eff(S).rank1Pct}&nbsp;% du prix. La partie en plus coûte ${S.rate}&nbsp;% d'intérêts et s'amortit en ${m.years}&nbsp;ans (≈ ${(100 / m.years).toFixed(1)}&nbsp;% par an) : la pente est plus forte.`;
   }
-  const warn = P > CH.pEqLim ? `<p class="ctip-bad">Fonds propres insuffisants à ce prix.</p>` : "";
+  const warn = P > CH.pEqLim ? TL`<p class="ctip-bad">Fonds propres insuffisants à ce prix.</p>` : "";
   tip.innerHTML = `<b>${chf(P)} → ${pc(m.ratio)}</b><span class="ctip-zone">${zone}</span><p>${why}</p>${warn}`;
   tip.hidden = false;
   // Ligne verticale de survol
@@ -1781,7 +1850,7 @@ function drawChart(m, sol) {
   let o = "";
   for (let y = 0; y <= yMax + 1e-9; y += 0.1) o += `<line class="grid" x1="${L}" x2="${W - R}" y1="${Y(y)}" y2="${Y(y)}"/><text x="${L - 8}" y="${Y(y) + 4}" text-anchor="end">${Math.round(y * 100)}%</text>`;
   for (let x = 0; x <= xMax + 1; x += xs) o += `<text x="${X(x)}" y="${H - B + 18}" text-anchor="middle">${x === 0 ? "0" : short(x)}</text>`;
-  if (pEqLim < xMax) o += `<rect class="noeq" x="${X(pEqLim)}" y="${T}" width="${W - R - X(pEqLim)}" height="${H - T - B}"/><text class="lbl-bad" x="${W - R - 6}" y="${T + 14}" text-anchor="end">fonds propres insuffisants</text>`;
+  if (pEqLim < xMax) o += `<rect class="noeq" x="${X(pEqLim)}" y="${T}" width="${W - R - X(pEqLim)}" height="${H - T - B}"/><text class="lbl-bad" x="${W - R - 6}" y="${T + 14}" text-anchor="end">${tr("fonds propres insuffisants")}</text>`;
   // La courbe s'arrête au bord haut du graphique au lieu de faire un plateau.
   let endX = X(xMax);
   const curve = (st, track) => {
@@ -1809,7 +1878,7 @@ function drawChart(m, sol) {
   // Le trait du maximum s'arrête sur la courbe « tout investi »
   const yTop = Y(Math.min(model(allIn(S), sol.pMax).ratio, yMax));
   const showMax = sol.pMax > 0 && sol.pMax < xMax;
-  if (showMax) o += `<line class="pmax" x1="${X(sol.pMax)}" x2="${X(sol.pMax)}" y1="${yTop}" y2="${H - B}"/><text class="lbl-ok halo" x="${X(sol.pMax) + (X(sol.pMax) > W - 170 ? -5 : 5)}" y="${H - B - 8}" text-anchor="${X(sol.pMax) > W - 170 ? "end" : "start"}">max ${short(sol.pMax)}${partial ? " (tout investi)" : ""}</text>`;
+  if (showMax) o += `<line class="pmax" x1="${X(sol.pMax)}" x2="${X(sol.pMax)}" y1="${yTop}" y2="${H - B}"/><text class="lbl-ok halo" x="${X(sol.pMax) + (X(sol.pMax) > W - 170 ? -5 : 5)}" y="${H - B - 8}" text-anchor="${X(sol.pMax) > W - 170 ? "end" : "start"}">max ${short(sol.pMax)}${partial ? tr(" (tout investi)") : ""}</text>`;
   const cx = X(m.P), cy = Y(m.ratio);
   o += `<line class="now" x1="${cx}" x2="${cx}" y1="${cy}" y2="${H - B}" stroke-dasharray="3 3"/><circle class="dot" cx="${cx}" cy="${cy}" r="6"/>`;
   // Étiquette du point du côté opposé à la ligne du maximum
@@ -1817,13 +1886,13 @@ function drawChart(m, sol) {
   o += `<text class="lbl-ink halo" x="${cx + (left ? -10 : 10)}" y="${Math.max(T + 12, cy - 10)}" text-anchor="${left ? "end" : "start"}">${short(m.P)} → ${pc(m.ratio)}</text>`;
   o += `<line class="axis" x1="${L}" x2="${W - R}" y1="${H - B}" y2="${H - B}"/>`;
   // Titres des axes
-  o += `<text class="axis-title" x="${(L + W - R) / 2}" y="${H - 4}" text-anchor="middle">Prix d'achat (CHF)</text>`;
-  o += `<text class="axis-title" transform="translate(13 ${(T + H - B) / 2}) rotate(-90)" text-anchor="middle">Taux d'effort (% du revenu)</text>`;
+  o += `<text class="axis-title" x="${(L + W - R) / 2}" y="${H - 4}" text-anchor="middle">${tr("Prix d'achat (CHF)")}</text>`;
+  o += `<text class="axis-title" transform="translate(13 ${(T + H - B) / 2}) rotate(-90)" text-anchor="middle">${tr("Taux d'effort (% du revenu)")}</text>`;
   $("chart").innerHTML = o;
   // Légende sous le graphique, hors du tracé
   const items = [
-    `<span><i class="lg-line"></i>${partial ? "Votre apport" : "Taux d'effort avec votre apport"}</span>`,
-    partial ? `<span><i class="lg-line lg-dash"></i>Tout investi</span>` : ""
+    `<span><i class="lg-line"></i>${partial ? tr("Votre apport") : tr("Taux d'effort avec votre apport")}</span>`,
+    partial ? `<span><i class="lg-line lg-dash"></i>${tr("Tout investi")}</span>` : ""
   ];
   $("chartLegend").innerHTML = items.join("");
   CH = { L, R, W, T, B, H, xMax, yMax, pEqLim, X, Y };
@@ -1852,7 +1921,7 @@ function lineChart(id, { f, series, yTitle, tip, xMin, xMax }) {
   let o = "";
   for (let y = 0; y <= yMax + 1e-9; y += ys) o += `<line class="grid" x1="${L}" x2="${W - R}" y1="${Y(y)}" y2="${Y(y)}"/><text x="${L - 8}" y="${Y(y) + 4}" text-anchor="end">${y === 0 ? "0" : y >= 1e5 ? short(y) : nf.format(y)}</text>`;
   for (let x = Math.ceil(xMin / xs0) * xs0; x <= xMax + 1; x += xs0) o += `<text x="${X(x)}" y="${H - B + 20}" text-anchor="middle">${x === 0 ? "0" : short(x)}</text>`;
-  o += `<text class="lbl-ink" x="${(L + W - R) / 2}" y="${H - 6}" text-anchor="middle">Prix du bien (CHF)</text>`;
+  o += `<text class="lbl-ink" x="${(L + W - R) / 2}" y="${H - 6}" text-anchor="middle">${tr("Prix du bien (CHF)")}</text>`;
   o += `<text class="lbl-ink" x="${L}" y="${T - 16}">${yTitle}</text>`;
   for (const sr of series) o += `<path style="fill:none;stroke:${sr.color};stroke-width:2.5" d="${Array.from({ length: 61 }, (_, i) => { const P = xMin + (xMax - xMin) * i / 60; return (i ? "L" : "M") + X(P).toFixed(1) + " " + Y(f(P)[sr.key]).toFixed(1); }).join("")}"/>`;
   o += `<line class="axis" x1="${L}" x2="${W - R}" y1="${H - B}" y2="${H - B}"/>`;
@@ -1867,7 +1936,7 @@ function lineTip(e) {
   const vx = (e.clientX - r.left) * c.W / r.width;
   if (vx < c.L || vx > c.W - c.R) { lineHide(e); return; }
   const P = Math.round((c.xMin + (vx - c.L) / (c.W - c.L - c.R) * (c.xMax - c.xMin)) / 10000) * 10000, v = c.f(P);
-  tipEl.innerHTML = `<b>Prix ${chf(P)}</b><dl>${c.tip(P, v)}</dl>`;
+  tipEl.innerHTML = TL`<b>Prix ${chf(P)}</b><dl>${c.tip(P, v)}</dl>`;
   tipEl.hidden = false;
   let g = svg.querySelector(".hovering");
   if (!g) { g = document.createElementNS("http://www.w3.org/2000/svg", "g"); g.setAttribute("class", "hovering"); svg.appendChild(g); }
@@ -1884,24 +1953,24 @@ function lineHide(e) {
 for (const id of ["rchart", "echart"]) chartEvents($(id), lineTip, lineHide);
 
 function drawRates() {
-  const range = (lo, hi) => `prix <b>${short(lo)}</b> à <b>${short(hi > lo ? hi : lo + 100000)}</b>`;
+  const range = (lo, hi) => TL`prix <b>${short(lo)}</b> à <b>${short(hi > lo ? hi : lo + 100000)}</b>`;
   lineChart("rchart", {
-    f: monthly, yTitle: "Charges mensuelles (CHF / mois)", xMin: S.gMin, xMax: S.gMax,
-    series: [{ key: "theo", color: "var(--warn)", label: `théorique ${S.gRate} %` }, { key: "real", color: "var(--accent)", label: `réel ${S.gReal} %` }],
-    tip: (P, m) => `<dt>Apport 20 %</dt><dd>${chf(P * 0.2)}</dd><dt>Hypothèque</dt><dd>${chf(m.loan)}</dd>`
-      + `<dt class="t-theo">Théorique ${S.gRate} %</dt><dd class="t-theo">${chf(m.theo)}</dd><dt class="t-real">Réel ${S.gReal} %</dt><dd class="t-real">${chf(m.real)}</dd>`
-      + `<dt>dont amortissement</dt><dd>${chf(m.amort / 12)}</dd><dt>dont entretien</dt><dd>${chf(m.maint / 12)}</dd>`
+    f: monthly, yTitle: tr("Charges mensuelles (CHF / mois)"), xMin: S.gMin, xMax: S.gMax,
+    series: [{ key: "theo", color: "var(--warn)", label: TL`théorique ${S.gRate} %` }, { key: "real", color: "var(--accent)", label: TL`réel ${S.gReal} %` }],
+    tip: (P, m) => `<dt>${tr("Apport 20 %")}</dt><dd>${chf(P * 0.2)}</dd><dt>${tr("Hypothèque")}</dt><dd>${chf(m.loan)}</dd>`
+      + `<dt class="t-theo">${TL`Théorique ${S.gRate} %`}</dt><dd class="t-theo">${chf(m.theo)}</dd><dt class="t-real">${TL`Réel ${S.gReal} %`}</dt><dd class="t-real">${chf(m.real)}</dd>`
+      + `<dt>${tr("dont amortissement")}</dt><dd>${chf(m.amort / 12)}</dd><dt>${tr("dont entretien")}</dt><dd>${chf(m.maint / 12)}</dd>`
   });
   lineChart("echart", {
-    f: minEquity, yTitle: "Fonds propres minimum (CHF)", xMin: S.eMin, xMax: S.eMax,
-    series: [{ key: "total", color: "var(--c-eq)", label: `total à apporter (20 % + frais ${S.gFees} %)` }],
-    tip: (P, e) => `<dt>20 % du prix</dt><dd>${chf(e.p20)}</dd><dt>Frais d'achat (${S.gFees} %)</dt><dd>${chf(e.fees)}</dd>`
-      + `<dt class="t-eq">Total à apporter</dt><dd class="t-eq">${chf(e.total)}</dd>`
+    f: minEquity, yTitle: tr("Fonds propres minimum (CHF)"), xMin: S.eMin, xMax: S.eMax,
+    series: [{ key: "total", color: "var(--c-eq)", label: TL`total à apporter (20 % + frais ${S.gFees} %)` }],
+    tip: (P, e) => `<dt>${tr("20 % du prix")}</dt><dd>${chf(e.p20)}</dd><dt>${TL`Frais d'achat (${S.gFees} %)`}</dt><dd>${chf(e.fees)}</dd>`
+      + `<dt class="t-eq">${tr("Total à apporter")}</dt><dd class="t-eq">${chf(e.total)}</dd>`
   });
-  $("rset-sum").innerHTML = `théorique <b>${S.gRate} %</b> · réel <b>${S.gReal} %</b> · ${range(S.gMin, S.gMax)}`;
-  $("eset-sum").innerHTML = `frais <b>${S.gFees} %</b> · ${range(S.eMin, S.eMax)}`;
-  $("rates-h").textContent = `Survolez ou touchez le graphique pour lire les mensualités à un prix donné. Amortissement du 2e rang sur ${S.amortMax} ans et entretien de ${S.maintPct} % du prix inclus.`;
-  $("eq-h").textContent = `Survolez ou touchez le graphique pour lire le montant à un prix donné.`;
+  $("rset-sum").innerHTML = TL`théorique <b>${S.gRate} %</b> · réel <b>${S.gReal} %</b> · ${range(S.gMin, S.gMax)}`;
+  $("eset-sum").innerHTML = TL`frais <b>${S.gFees} %</b> · ${range(S.eMin, S.eMax)}`;
+  $("rates-h").textContent = TL`Survolez ou touchez le graphique pour lire les mensualités à un prix donné. Amortissement du 2e rang sur ${S.amortMax} ans et entretien de ${S.maintPct} % du prix inclus.`;
+  $("eq-h").textContent = TL`Survolez ou touchez le graphique pour lire le montant à un prix donné.`;
 }
 
 let TAB = "simu", canExport = false;
@@ -1951,7 +2020,7 @@ const chfT = v => tx(chf(v));
 
 async function exportPdf() {
   const btn = $("export"), old = btn.textContent;
-  btn.disabled = true; btn.textContent = "Préparation…";
+  btn.disabled = true; btn.textContent = tr("Préparation…");
   try {
     let jsPDF;
     try { jsPDF = await loadJsPDF(); }
@@ -1966,7 +2035,7 @@ async function exportPdf() {
       return;
     }
     const { m, sol, req, reasons, status, label, keys } = LAST;
-    const DOC_TITLE = "Simulation d'achat immobilier";
+    const DOC_TITLE = tr("Simulation d'achat immobilier");
     const doc = new jsPDF({ unit: "mm", format: "a4", compress: true });
     const L = 18, R = 192, INK = [21, 25, 30], MUTED = [91, 101, 112], LINE = [220, 225, 230];
     let y = 18;
@@ -2007,7 +2076,7 @@ async function exportPdf() {
       doc.text(DOC_TITLE, L + 13, y + 1);
     }
     y += 8;
-    para(`${new Date().toLocaleDateString("fr-CH", { day: "numeric", month: "long", year: "numeric" })} · Canton : ${CANTONS[S.canton].label}`);
+    para(TL`${new Date().toLocaleDateString(LANGUE_LOCALE[LANGUE], { day: "numeric", month: "long", year: "numeric" })} · Canton : ${CANTONS[S.canton].label}`);
 
     // Verdict
     y += 2; ensure(16);
@@ -2015,101 +2084,101 @@ async function exportPdf() {
     const vbg = { ok: [226, 242, 233], warn: [251, 239, 217], bad: [249, 227, 225] }[status];
     doc.setFillColor(...vbg); doc.roundedRect(L, y, R - L, 12, 2, 2, "F");
     doc.setFont(PF, "bold"); doc.setFontSize(13); doc.setTextColor(...vc); doc.text(label, L + 4, y + 8);
-    doc.setTextColor(...INK); doc.text(`Prix ${chfT(m.P)}`, R - 4, y + 8, { align: "right" });
+    doc.setTextColor(...INK); doc.text(TL`Prix ${chfT(m.P)}`, R - 4, y + 8, { align: "right" });
     y += 17;
     reasons.forEach(r => para("- " + r));
 
-    section("En résumé");
-    row("Revenu retenu par la banque", chfT(keys.inc) + " / an", true);
+    section(tr("En résumé"));
+    row(tr("Revenu retenu par la banque"), chfT(keys.inc) + tr(" / an"), true);
     if (keys.wTax > 0) {
       // Avec l'impôt sur les retraits de piliers : détail sur une seconde ligne (trop long pour une seule)
-      row("Fortune investie", chfT(keys.apport + keys.fees + keys.wTax), true);
-      row("dont apport / frais / impôt sur versement anticipé", `${chfT(keys.apport)} / ${chfT(keys.fees)} / ${chfT(keys.wTax)}`);
-    } else row("Fortune investie", `${chfT(keys.apport + keys.fees)}  (apport ${chfT(keys.apport)} + frais ${chfT(keys.fees)})`, true);
-    row("Charges réelles estimées, amortissement compris", chfT(keys.real) + " / mois", true);
+      row(tr("Fortune investie"), chfT(keys.apport + keys.fees + keys.wTax), true);
+      row(tr("dont apport / frais / impôt sur versement anticipé"), `${chfT(keys.apport)} / ${chfT(keys.fees)} / ${chfT(keys.wTax)}`);
+    } else row(tr("Fortune investie"), TL`${chfT(keys.apport + keys.fees)}  (apport ${chfT(keys.apport)} + frais ${chfT(keys.fees)})`, true);
+    row(tr("Charges réelles estimées, amortissement compris"), chfT(keys.real) + tr(" / mois"), true);
 
-    section("Contrôles de la banque");
-    row("Ratio d'effort théorique", tx(pc(m.ratio)));
-    row("Fonds propres totaux", tx(pc(m.eqPct)) + `  (min ${tx(pc(1 - eff(S).ltvMax / 100, 0))})`);
-    row("dont fonds propres durs", tx(pc(m.hardPct)) + "  (min 10 %)");
+    section(tr("Contrôles de la banque"));
+    row(tr("Ratio d'effort théorique"), tx(pc(m.ratio)));
+    row(tr("Fonds propres totaux"), tx(pc(m.eqPct)) + `  (min ${tx(pc(1 - eff(S).ltvMax / 100, 0))})`);
+    row(tr("dont fonds propres durs"), tx(pc(m.hardPct)) + "  (min 10 %)");
 
     // Revenus et fonds propres : groupés par personne (sous-titre au nom de chacun), puis ce qui est commun
     const persons = S.solo ? [1] : [1, 2], duo = persons.length > 1;
-    const person = (p, rows) => { if (duo) sub(S["name" + p] || "Personne " + p, 9 + rows * 5.5); };
-    const together = rows => { if (duo) sub("Ensemble", 9 + rows * 5.5); };
+    const person = (p, rows) => { if (duo) sub(S["name" + p] || tr("Personne ") + p, 9 + rows * 5.5); };
+    const together = rows => { if (duo) sub(tr("Ensemble"), 9 + rows * 5.5); };
 
-    section("Revenus");
+    section(tr("Revenus"));
     const hasBonus = persons.some(p => S["bonus" + p] > 0);
     persons.forEach(p => {
       person(p, 4);
-      row("Salaire brut", chfT(S["inc" + p]) + " / an");
-      if (hasBonus) row("Bonus", chfT(S["bonus" + p]) + " / an");
-      if (S["oth" + p]) row("Autre revenu", chfT(S["oth" + p]) + " / an");
-      if (hasBirth(S["birth" + p])) row("Date de naissance", `${S["birth" + p].split("-").reverse().join(".")} (${ageOf(S["birth" + p])} ans)`);
+      row(tr("Salaire brut"), chfT(S["inc" + p]) + tr(" / an"));
+      if (hasBonus) row(tr("Bonus"), chfT(S["bonus" + p]) + tr(" / an"));
+      if (S["oth" + p]) row(tr("Autre revenu"), chfT(S["oth" + p]) + tr(" / an"));
+      if (hasBirth(S["birth" + p])) row(tr("Date de naissance"), TL`${S["birth" + p].split("-").reverse().join(".")} (${ageOf(S["birth" + p])} ans)`);
     });
     together(4);
-    if (hasBonus) row("Part du bonus retenue", `${S.bonusPct} %`);
-    if (S.kids) row("Canton de résidence (allocations)", CANTONS[S.cantonRes]?.label || S.cantonRes);
-    row("Enfants / allocations", `${S.kids} · ${chfT(allocYear(S))} par an${S.allocCount ? " (comptées)" : " (non comptées)"}`);
-    if (perY(S, "debt")) row("Leasing et charges fixes (déduits)", "- " + chfT(perY(S, "debt")) + " / an");
+    if (hasBonus) row(tr("Part du bonus retenue"), `${S.bonusPct} %`);
+    if (S.kids) row(tr("Canton de résidence (allocations)"), CANTONS[S.cantonRes]?.label || S.cantonRes);
+    row(tr("Enfants / allocations"), TL`${S.kids} · ${chfT(allocYear(S))} par an${S.allocCount ? tr(" (comptées)") : tr(" (non comptées)")}`);
+    if (perY(S, "debt")) row(tr("Leasing et charges fixes (déduits)"), "- " + chfT(perY(S, "debt")) + tr(" / an"));
     IND = 0;
-    row("Revenu retenu par la banque", chfT(income(S)) + " / an", true);
+    row(tr("Revenu retenu par la banque"), chfT(income(S)) + tr(" / an"), true);
 
-    section("Fonds propres");
+    section(tr("Fonds propres"));
     const eq = m.eq, fC = eq.C > 0 ? eq.vC / eq.C : 0, netSum = persons.reduce((a, p) => a + eq.per[p].net, 0);
     persons.forEach(p => {
       const o = eq.per[p];
       person(p, 8);
-      row("Épargne", chfT(S["cash" + p]));
-      if (S["gift" + p]) row("Donation / avance d'hoirie", chfT(S["gift" + p]));
-      if (S["sale" + p]) row("Vente d'un bien immobilier", chfT(S["sale" + p]));
+      row(tr("Épargne"), chfT(S["cash" + p]));
+      if (S["gift" + p]) row(tr("Donation / avance d'hoirie"), chfT(S["gift" + p]));
+      if (S["sale" + p]) row(tr("Vente d'un bien immobilier"), chfT(S["sale" + p]));
       if (S.secondary) row("3e pilier B (assurance)", chfT(S["ins" + p]));
       else {
-        row("2e pilier", chfT(S["lpp" + p]));
-        row("3e pilier", chfT(S["p3a" + p] + S["ins" + p]));
+        row(tr("2e pilier"), chfT(S["lpp" + p]));
+        row(tr("3e pilier"), chfT(S["p3a" + p] + S["ins" + p]));
       }
       // Ce que la personne investit : épargne (donation, vente) et retraits de piliers ; l'impôt sur ses retraits
-      if (S.secondary) row("Investis : épargne / 3e pilier B", `${chfT(o.c * fC)} / ${chfT(o.wt)}`);
-      else row("Investis : épargne / 2e pilier / 3e pilier", `${chfT(o.c * fC)} / ${chfT(o.wl)} / ${chfT(o.wt)}`);
-      if (!S.secondary && o.tax > 0) row("Impôt estimé sur ses retraits", chfT(o.tax));
-      row("Total investi (frais d'achat compris)", chfT(o.net) + (duo && netSum > 0 ? `  (${tx(pc(o.net / netSum, 0))})` : ""), true);
+      if (S.secondary) row(tr("Investis : épargne / 3e pilier B"), `${chfT(o.c * fC)} / ${chfT(o.wt)}`);
+      else row(tr("Investis : épargne / 2e pilier / 3e pilier"), `${chfT(o.c * fC)} / ${chfT(o.wl)} / ${chfT(o.wt)}`);
+      if (!S.secondary && o.tax > 0) row(tr("Impôt estimé sur ses retraits"), chfT(o.tax));
+      row(tr("Total investi (frais d'achat compris)"), chfT(o.net) + (duo && netSum > 0 ? `  (${tx(pc(o.net / netSum, 0))})` : ""), true);
     });
     together(5);
-    if (eq.pledge) row("Mise en gage du 2e / 3e pilier (non retirée)", chfT(eq.pledge));
-    if (S.secondary) row("Investis : épargne / 3e pilier B (assurance)", `${chfT(eq.vC)} / ${chfT(eq.vT)}`);
-    else row("Investis : épargne / 2e pilier / 3e pilier", `${chfT(eq.vC)} / ${chfT(eq.vL)} / ${chfT(eq.vT)}`);
-    if (!S.secondary) row(`Impôt estimé sur retraits${eq.W > 0 ? ` (${tx(pc(eq.tax / eq.W))})` : ""}, payé avec l'épargne`, chfT(eq.tax));
-    if (eq.taxGap > 0) row("Épargne manquante pour payer cet impôt", chfT(eq.taxGap), true);
-    if (eq.unused) row("Non investis (épargne, donation, vente)", chfT(eq.unused));
+    if (eq.pledge) row(tr("Mise en gage du 2e / 3e pilier (non retirée)"), chfT(eq.pledge));
+    if (S.secondary) row(tr("Investis : épargne / 3e pilier B (assurance)"), `${chfT(eq.vC)} / ${chfT(eq.vT)}`);
+    else row(tr("Investis : épargne / 2e pilier / 3e pilier"), `${chfT(eq.vC)} / ${chfT(eq.vL)} / ${chfT(eq.vT)}`);
+    if (!S.secondary) row(TL`Impôt estimé sur retraits${eq.W > 0 ? ` (${tx(pc(eq.tax / eq.W))})` : ""}, payé avec l'épargne`, chfT(eq.tax));
+    if (eq.taxGap > 0) row(tr("Épargne manquante pour payer cet impôt"), chfT(eq.taxGap), true);
+    if (eq.unused) row(tr("Non investis (épargne, donation, vente)"), chfT(eq.unused));
     IND = 0;
-    row("Fonds propres totaux", chfT(eq.total), true);
-    row("dont fonds propres durs", chfT(eq.hard));
+    row(tr("Fonds propres totaux"), chfT(eq.total), true);
+    row(tr("dont fonds propres durs"), chfT(eq.hard));
 
-    section("Le bien et le financement");
-    row("Type d'achat", S.secondary ? "Résidence secondaire" : "Résidence principale");
-    if (S.address) row("Adresse du bien", S.address);
-    row("Prix d'achat", chfT(m.P), true);
-    row(`Frais d'achat${S.feesMode === "pct" ? ` (${S.feesPct} %)` : S.feesMode === "ge" ? ` (barème notaires GE${!S.secondary && m.P <= CASATAX ? ", Casatax" : ""})` : ""}`, chfT(m.fees));
+    section(tr("Le bien et le financement"));
+    row(tr("Type d'achat"), S.secondary ? tr("Résidence secondaire") : tr("Résidence principale"));
+    if (S.address) row(tr("Adresse du bien"), S.address);
+    row(tr("Prix d'achat"), chfT(m.P), true);
+    row(TL`Frais d'achat${S.feesMode === "pct" ? ` (${S.feesPct} %)` : S.feesMode === "ge" ? TL` (barème notaires GE${!S.secondary && m.P <= CASATAX ? tr(", Casatax") : ""})` : ""}`, chfT(m.fees));
     // Barre de financement
     ensure(14); y += 1;
-    const bw = R - L, segs = [[m.apport, [46, 125, 107], "Fonds propres"], [m.rank1, [31, 79, 134], "1er rang"]];
-    if (!eff(S).retired) segs.push([m.rank2, [127, 163, 207], "2e rang"]);
-    if (m.gap > 0) segs.push([m.gap, [179, 38, 30], "Fonds propres manquants"]);
+    const bw = R - L, segs = [[m.apport, [46, 125, 107], tr("Fonds propres")], [m.rank1, [31, 79, 134], tr("1er rang")]];
+    if (!eff(S).retired) segs.push([m.rank2, [127, 163, 207], tr("2e rang")]);
+    if (m.gap > 0) segs.push([m.gap, [179, 38, 30], tr("Fonds propres manquants")]);
     let x = L;
     segs.forEach(([v, c]) => { const w = v / m.P * bw; if (w > 0) { doc.setFillColor(...c); doc.rect(x, y, w, 6, "F"); x += w; } });
     y += 10;
     segs.forEach(([v, c, n]) => row(n, `${chfT(v)}  (${tx(pc(v / m.P, 0))})`, false, c));
-    if (m.unused > 0) row("Fonds propres non investis", chfT(m.unused));
-    row("Hypothèque totale", `${chfT(m.loan)}  (${tx(pc(m.ltv))} du prix)`, true);
-    row("Amortissement du 2e rang", eff(S).retired ? "aucun (retraite, pas de 2e rang)" : `${m.years} ans`);
-    if (m.pledged > 0) row("Part du 2e rang garantie par la mise en gage", chfT(m.pledged));
+    if (m.unused > 0) row(tr("Fonds propres non investis"), chfT(m.unused));
+    row(tr("Hypothèque totale"), TL`${chfT(m.loan)}  (${tx(pc(m.ltv))} du prix)`, true);
+    row(tr("Amortissement du 2e rang"), eff(S).retired ? tr("aucun (retraite, pas de 2e rang)") : TL`${m.years} ans`);
+    if (m.pledged > 0) row(tr("Part du 2e rang garantie par la mise en gage"), chfT(m.pledged));
 
-    section("Charges");
+    section(tr("Charges"));
     const realInt = m.loan * S.realRate / 100;
-    const lines = [[`Intérêts (${S.rate} % banque / ${S.realRate} % réel)`, m.interest, realInt], ["Amortissement 2e rang", m.amort, m.amort], [`Entretien et frais (${S.maintPct} % / ${S.realChargesMode === "pct" ? S.realChargesPct + " %" : "réel"})`, m.maint, S.realCharges * 12]];
-    if (m.mainHome > 0) lines.push(["Résidence principale (logement actuel)", m.mainHome, m.mainHome]);
+    const lines = [[TL`Intérêts (${S.rate} % banque / ${S.realRate} % réel)`, m.interest, realInt], [tr("Amortissement 2e rang"), m.amort, m.amort], [TL`Entretien et frais (${S.maintPct} % / ${S.realChargesMode === "pct" ? S.realChargesPct + " %" : tr("réel")})`, m.maint, S.realCharges * 12]];
+    if (m.mainHome > 0) lines.push([tr("Résidence principale (logement actuel)"), m.mainHome, m.mainHome]);
     doc.setFont(PF, "bold"); doc.setFontSize(9); doc.setTextColor(...MUTED);
-    ensure(6); doc.text("BANQUE / AN", 130, y, { align: "right" }); doc.text("BANQUE / MOIS", 162, y, { align: "right" }); doc.text("RÉEL / MOIS", R, y, { align: "right" }); y += 5;
+    ensure(6); doc.text(tr("BANQUE / AN"), 130, y, { align: "right" }); doc.text(tr("BANQUE / MOIS"), 162, y, { align: "right" }); doc.text(tr("RÉEL / MOIS"), R, y, { align: "right" }); y += 5;
     const crow = (n, a, b, bold) => {
       ensure(6); doc.setFont(PF, bold ? "bold" : "normal"); doc.setFontSize(10);
       doc.setTextColor(...MUTED); doc.text(tx(n), L, y); doc.setTextColor(...INK);
@@ -2118,26 +2187,27 @@ async function exportPdf() {
       doc.text(tx(nf.format(Math.round(b / 12))), R, y, { align: "right" }); y += 5.5;
     };
     lines.forEach(l => crow(l[0], l[1], l[2]));
-    crow("Total CHF", lines.reduce((s, l) => s + l[1], 0), lines.reduce((s, l) => s + l[2], 0), true);
-    if (S.rent && !S.secondary) row("Loyer actuel", chfT(S.rent) + " / mois");
+    crow(tr("Total CHF"), lines.reduce((s, l) => s + l[1], 0), lines.reduce((s, l) => s + l[2], 0), true);
+    if (S.rent && !S.secondary) row(tr("Loyer actuel"), chfT(S.rent) + tr(" / mois"));
 
-    section("Hypothèses");
-    row("Taux théorique / plafond des charges", `${S.rate} % / ${S.ratioMax} %`);
-    row(`Limite 1er rang / financement max.${S.secondary ? " (résidence secondaire)" : ""}`, `${eff(S).rank1Pct} % / ${eff(S).ltvMax} %`);
-    row("Âge de la retraite", `${S.retireAge} ans`);
+    section(tr("Hypothèses"));
+    row(tr("Taux théorique / plafond des charges"), `${S.rate} % / ${S.ratioMax} %`);
+    row(TL`Limite 1er rang / financement max.${S.secondary ? tr(" (résidence secondaire)") : ""}`, `${eff(S).rank1Pct} % / ${eff(S).ltvMax} %`);
+    row(tr("Âge de la retraite"), TL`${S.retireAge} ans`);
 
-    section("À discuter");
-    row(`Prix maximum (limité par ${sol.by})`, chfT(sol.pMax), true);
-    const dTx = d => `${d >= 0 ? "marge" : "manque"} ${chfT(Math.abs(d))}`;
-    row("Revenu annuel minimum pour ce prix", `${chfT(req.reqIncome)}  (${dTx(income(S) - req.reqIncome)})`);
-    if (req.impossible) row("Fonds propres minimum (frais inclus)", "Hors de portée");
+    section(tr("À discuter"));
+    row(TL`Prix maximum (limité par ${sol.by})`, chfT(sol.pMax), true);
+    const dTx = d => `${d >= 0 ? tr("marge") : tr("manque")} ${chfT(Math.abs(d))}`;
+    row(tr("Revenu annuel minimum pour ce prix"), `${chfT(req.reqIncome)}  (${dTx(income(S) - req.reqIncome)})`);
+    if (req.impossible) row(tr("Fonds propres minimum (frais inclus)"), tr("Hors de portée"));
     else {
-      row("Fonds propres minimum (frais inclus)", `${chfT(req.reqTotal)}  (${dTx(m.eq.total - req.reqTotal)})`);
-      row("Dont fonds propres durs minimum", `${chfT(req.reqHard)}  (${dTx(m.eq.hard - req.reqHard)})`);
+      row(tr("Fonds propres minimum (frais inclus)"), `${chfT(req.reqTotal)}  (${dTx(m.eq.total - req.reqTotal)})`);
+      row(tr("Dont fonds propres durs minimum"), `${chfT(req.reqHard)}  (${dTx(m.eq.hard - req.reqHard)})`);
     }
 
     y += 4;
     if (TXT.avertissementPdf) para(String(TXT.avertissementPdf).replace(/\*\*/g, ""), MUTED, 8.5);
+    if (LANGUE !== "fr" && TXT.avertissementLangue) para(TXT.avertissementLangue, MUTED, 8.5);
     // Pied de page sur chaque page : filet, nom et numéro de page
     {
       const n = doc.getNumberOfPages();
@@ -2145,7 +2215,7 @@ async function exportPdf() {
         doc.setPage(i);
         doc.setDrawColor(...LINE); doc.setLineWidth(0.4); doc.line(L, 288, R, 288);
         doc.setFont(PF, "normal"); doc.setFontSize(8); doc.setTextColor(...MUTED);
-        doc.text("Simulateur hypothécaire suisse", L, 292);
+        doc.text(tr("Simulateur hypothécaire suisse"), L, 292);
         doc.text(`${i} / ${n}`, R, 292, { align: "right" });
       }
     }
@@ -2157,7 +2227,7 @@ async function exportPdf() {
     else doc.save(name);
     btn.textContent = old;
   } catch (e) {
-    btn.textContent = e && e.code === "declined" ? old : "Export indisponible";
+    btn.textContent = e && e.code === "declined" ? old : tr("Export indisponible");
     if (btn.textContent !== old) setTimeout(() => { btn.textContent = old; }, 2500);
   } finally {
     btn.disabled = false;
@@ -2272,10 +2342,10 @@ function jsonAlert(title, msg) {
 }
 function importJSON(text) {
   let o;
-  try { o = JSON.parse(text); } catch (e) { return jsonAlert("Fichier illisible", "Ce fichier n'est pas un JSON valide."); }
-  if (!o || o.format !== JSON_FORMAT) return jsonAlert("Fichier non reconnu", "Ce fichier n'est pas un export du simulateur hypothécaire.");
+  try { o = JSON.parse(text); } catch (e) { return jsonAlert(tr("Fichier illisible"), tr("Ce fichier n'est pas un JSON valide.")); }
+  if (!o || o.format !== JSON_FORMAT) return jsonAlert(tr("Fichier non reconnu"), tr("Ce fichier n'est pas un export du simulateur hypothécaire."));
   if (!Number.isInteger(o.version) || o.version < 1 || o.version > JSON_VERSION)
-    return jsonAlert("Version non supportée", `Ce fichier est en version ${o.version ?? "inconnue"}. Ce simulateur lit la version ${JSON_VERSION}. Rien n'a été importé.`);
+    return jsonAlert(tr("Version non supportée"), TL`Ce fichier est en version ${o.version ?? "inconnue"}. Ce simulateur lit la version ${JSON_VERSION}. Rien n'a été importé.`);
   const n = { ...DEFAULTS };
   for (const [path, k, t] of JSON_MAP) {
     const v = jGet(o, path);
@@ -2295,15 +2365,16 @@ function importJSON(text) {
   Object.assign(n, allocsOf(n.cantonRes));
   (jGet(o, "revenus.enfants.allocationsMensuelles") || []).slice(0, ALLOC_N).forEach((v, i) => { if (Number.isFinite(+v)) n["ak" + (i + 1)] = +v; });
   if (n.solo) P2_KEYS.forEach(k => { n[k] = 0; });
+  nomsDefaut(n);
   S = n; touched = true;
   update();
-  jsonAlert("Simulation importée", `Les données du fichier (version ${o.version}) ont remplacé la simulation en cours.`);
+  jsonAlert(tr("Simulation importée"), TL`Les données du fichier (version ${o.version}) ont remplacé la simulation en cours.`);
 }
 // Import : bouton « Importer » (choix du fichier) ou fichier JSON déposé n'importe où sur la page
 const readJSONFile = f => {
   if (!f) return;
-  if (!/\.json$/i.test(f.name) && f.type !== "application/json") return jsonAlert("Fichier non reconnu", "Choisissez un fichier .json exporté par le simulateur.");
-  f.text().then(importJSON, () => jsonAlert("Fichier illisible", "Le fichier n'a pas pu être lu."));
+  if (!/\.json$/i.test(f.name) && f.type !== "application/json") return jsonAlert(tr("Fichier non reconnu"), tr("Choisissez un fichier .json exporté par le simulateur."));
+  f.text().then(importJSON, () => jsonAlert(tr("Fichier illisible"), tr("Le fichier n'a pas pu être lu.")));
 };
 $("import").addEventListener("click", () => $("importFile").click());
 $("importFile").addEventListener("change", e => { readJSONFile(e.target.files[0]); e.target.value = ""; });
@@ -2322,9 +2393,9 @@ $("importFile").addEventListener("change", e => { readJSONFile(e.target.files[0]
 }
 
 /* ---------- Assistant par étapes ---------- */
-// Noms, questions et textes des étapes : config/textes.js (« etapes ») ; noms seuls en repli
+// Noms, questions et textes des étapes : config/langues/ (« etapes ») ; noms seuls en repli
 const WZ_ET = Array.isArray(TXT.etapes) ? TXT.etapes : [];
-const STEPS = ["Type d'achat", "Revenus", "Fonds propres", "Le bien", "Hypothèses bancaires", "Coût réel", "Résultat"]
+const STEPS = [tr("Type d'achat"), tr("Revenus"), tr("Fonds propres"), tr("Le bien"), tr("Hypothèses bancaires"), tr("Coût réel"), tr("Résultat")]
   .map((nom, i) => ({ nom: WZ_ET[i]?.nom || nom, question: WZ_ET[i]?.question || "", texte: WZ_ET[i]?.texte || "" }));
 const WZ_N = STEPS.length;
 let STEP = 1;
@@ -2351,8 +2422,8 @@ function goStep(n, scroll = true) {
   $("wz-prev").hidden = !prev;
   if (prev) $("wz-prev").textContent = `← ${prev.nom}`;
   $("wz-next").hidden = $("m-next").hidden = !next;
-  if (next) $("wz-next").textContent = STEP === WZ_N - 1 ? "Voir le résultat →" : `Continuer — ${next.nom} →`;
-  $("m-next").textContent = STEP === WZ_N - 1 ? "Résultat →" : "Suivant →";
+  if (next) $("wz-next").textContent = STEP === WZ_N - 1 ? tr("Voir le résultat →") : TL`Continuer — ${next.nom} →`;
+  $("m-next").textContent = STEP === WZ_N - 1 ? tr("Résultat →") : tr("Suivant →");
   wzRefresh();
   if (scroll) { window.scrollTo(0, 0); $("wz-q").focus({ preventScroll: true }); }
   if (STEP === WZ_N) update();   // le graphique reprend la largeur de son bloc, caché jusque-là
@@ -2363,12 +2434,12 @@ function wzRefresh() {
   if (!LAST || !document.body.dataset.step) return;
   const { m, sol } = LAST, canton = CANTONS[S.canton]?.label || S.canton;
   const sub = [
-    S.secondary ? "Résidence secondaire" : "Résidence principale",
-    `${chf(income(S))} retenus`,
-    (av => `${chf(av.total + av.taxCash)}\ndont durs ${chf(av.hard + av.taxCash)}`)(availEquity(S)),   // comme le résumé de l'étape (avant impôt sur versement anticipé), sur 2 lignes
+    S.secondary ? tr("Résidence secondaire") : tr("Résidence principale"),
+    TL`${chf(income(S))} retenus`,
+    (av => TL`${chf(av.total + av.taxCash)}\ndont durs ${chf(av.hard + av.taxCash)}`)(availEquity(S)),   // comme le résumé de l'étape (avant impôt sur versement anticipé), sur 2 lignes
     `${chf(S.price)} · ${S.canton}`,
-    `Taux ${S.rate} % · max. ${S.ratioMax} %`,
-    `${S.realRate} %${S.rent && !S.secondary ? ` · loyer ${nf.format(S.rent)}` : ""}`,
+    TL`Taux ${S.rate} % · max. ${S.ratioMax} %`,
+    `${S.realRate} %${S.rent && !S.secondary ? TL` · loyer ${nf.format(S.rent)}` : ""}`,
     LAST.label
   ];
   document.querySelectorAll(".wz-side [data-step]").forEach(b => {
@@ -2381,7 +2452,7 @@ function wzRefresh() {
   });
   // Sous chaque étape, toujours les chiffres en direct (même pour l'étape en cours)
   sub.forEach((t, i) => { $("wz-s" + (i + 1)).textContent = t; });
-  $("wz-eyebrow").textContent = STEP < WZ_N ? `Étape ${STEP} sur ${WZ_N} · ${STEPS[STEP - 1].nom}` : `Résultat · ${canton}`;
+  $("wz-eyebrow").textContent = STEP < WZ_N ? TL`Étape ${STEP} sur ${WZ_N} · ${STEPS[STEP - 1].nom}` : TL`Résultat · ${canton}`;
   $("wz-count").textContent = `${STEP} / ${WZ_N} · ${STEPS[STEP - 1].nom}`;
   $("wz-effort").textContent = pc(m.ratio);
   $("wz-pmax").textContent = chf(sol.pMax);

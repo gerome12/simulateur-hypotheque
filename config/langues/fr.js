@@ -1,5 +1,7 @@
-/* ---------- Textes explicatifs ---------- */
+/* ---------- Textes explicatifs, en français ---------- */
 // Textes affichés dans la page et le PDF, modifiables sans toucher au code.
+// Le français est la langue source : de.js et en.js traduisent ces textes, et les phrases de l'interface
+// (écrites en français dans index.html) dans leur section « interface ».
 //
 // Mise en forme automatique :
 //   **mot**       → en gras
@@ -12,7 +14,8 @@
 // la retire de la page. Pour ajouter une bulle, utilisez le nom du réglage.
 window.SIMU_CONFIG = window.SIMU_CONFIG || {};
 
-SIMU_CONFIG.textes = {
+SIMU_CONFIG.langues = SIMU_CONFIG.langues || {};
+SIMU_CONFIG.langues.fr = {
 
   // ---------- En-tête de la page
   titre: "Simulateur hypothécaire suisse",

@@ -32,6 +32,8 @@ window.SIMU_CONFIG_FICHIERS = [
   "cantons",                // frais d'achat et allocations par canton
   "geneve",                 // barème des notaires de Genève et Casatax
   "curseurs",               // bornes des curseurs
-  "textes"                  // textes explicatifs : titre, bulles (i), règles, avertissement du PDF
+  "langues/fr",             // textes explicatifs en français : titre, étapes, bulles (i), règles, avertissement du PDF
+  "langues/de",             // traduction allemande : sans ce fichier, l'allemand n'est pas proposé
+  "langues/en"              // traduction anglaise : sans ce fichier, l'anglais n'est pas proposé
 ];
 
