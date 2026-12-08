@@ -426,11 +426,14 @@ header.top { justify-content: flex-end; }
   .inputs .panel { padding: 22px 24px 12px; }
 }
 @media (max-width: 900px) {
-  .wz { grid-template-columns: minmax(0, 1fr); }
+  .wz { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; }   /* l'en-tête garde sa hauteur, même sur une étape courte */
   .wz-side { position: sticky; top: 0; z-index: 6; height: auto; overflow: visible; gap: 10px; padding: calc(10px + env(safe-area-inset-top, 0px)) 16px 12px; }
   .wz-side .brand { flex-direction: row; align-items: center; gap: 10px; }
-  .wz-side h1 { font-size: 15px; }
-  .wz-count { display: block; }
+  /* Titre toujours sur une ligne, à la même taille ; l'étape en cours passe dessous, au lieu de pousser le titre */
+  .wz-top { flex-direction: column; align-items: flex-start; gap: 6px; }
+  .wz-top > #wz-brand { width: 100%; min-width: 0; }
+  .wz-side h1 { font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .wz-count { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
   .wz-steps, .wz-live { display: none; }
   .wz-prog { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; width: 100%; }   /* une barrette par étape, toute la largeur */
   .wz-prog button { height: 6px; padding: 0; border: 0; border-radius: 3px; background: var(--side-line); cursor: pointer; }
