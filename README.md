@@ -39,7 +39,7 @@ Les valeurs réglables sont dans le dossier [`config/`](config/), un fichier par
 
 ## Langues
 
-La page existe en français, en allemand et en anglais (menu avec un globe, tout à droite des boutons). Elle s'ouvre dans la langue du navigateur ; une langue choisie dans le menu est gardée dans le navigateur et passe avant. Si aucune des deux n'est l'allemand ou l'anglais, la page est en français. Changer de langue garde la saisie.
+La page existe en français, en allemand et en anglais (menu Français / Deutsch / English avec un globe, tout à droite des boutons). Elle s'ouvre dans la langue du navigateur ; une langue choisie dans le menu est gardée dans le navigateur et passe avant. Si aucune des deux n'est l'allemand ou l'anglais, la page est en français. Changer de langue garde la saisie.
 
 Le français est la langue source et fait foi : en allemand et en anglais, un bandeau et le PDF le rappellent. Chaque fichier de traduction reprend les textes explicatifs de `fr.js`, puis, dans sa section `interface`, les phrases de la page : la phrase française exacte à gauche, sa traduction à droite. Une phrase sans traduction s'affiche en français. Pour retirer une langue, supprimez son fichier et sa ligne dans `configs.js`.
 

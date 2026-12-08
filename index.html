@@ -437,7 +437,7 @@ header.top { justify-content: flex-end; }
   .wz-top { flex-direction: column; align-items: flex-start; gap: 6px; }
   .wz-top > #wz-brand { width: 100%; min-width: 0; }
   .wz-side h1 { font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .wz-top { position: relative; padding-right: 78px; }   /* place du menu des langues */
+  .wz-top { position: relative; padding-right: 116px; }   /* place du menu des langues */
   .wz-top > .langue { position: absolute; top: 0; right: 0; background: transparent; border-color: var(--side-line); color: var(--side-muted); }
   .wz-top > .langue select { color: var(--side-ink); }
   .wz-top > .langue option { color: #15191E; }
@@ -794,7 +794,7 @@ if (LANGUE !== "fr") {
   const dispo = LANGUES.filter(langueDispo);
   if (dispo.length > 1) {
     // Tout à droite des boutons, avec un globe
-    document.querySelector(".top-actions").insertAdjacentHTML("beforeend", `<label class="langue" title="${tr("Langue")}"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg><select id="langue" aria-label="${tr("Langue")}">${dispo.map(l => `<option value="${l}"${l === LANGUE ? " selected" : ""}>${l.toUpperCase()}</option>`).join("")}</select></label>`);
+    document.querySelector(".top-actions").insertAdjacentHTML("beforeend", `<label class="langue" title="${tr("Langue")}"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg><select id="langue" aria-label="${tr("Langue")}">${dispo.map(l => `<option value="${l}"${l === LANGUE ? " selected" : ""}>${LANGUE_NOMS[l]}</option>`).join("")}</select></label>`);
     document.getElementById("langue").addEventListener("change", e => {
       const l = e.target.value;
       let memo = false;
