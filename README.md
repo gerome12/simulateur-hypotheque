@@ -6,10 +6,11 @@ Une page web pour simuler l'achat d'un logement en Suisse et jouer avec les chif
 
 ## Ce que fait la page
 
-- Applique les règles usuelles des banques : 20 % de fonds propres dont 10 % hors 2e pilier, charges théoriques à 5 % plafonnées à un tiers du revenu, 2e rang amorti en 15 ans ou avant la retraite, contrôle à la retraite.
+- Guide la saisie en 7 étapes : type d'achat (résidence principale ou secondaire), revenus, fonds propres par personne, bien, hypothèses bancaires, coût réel, résultat.
+- Applique les règles usuelles des banques : 20 % de fonds propres dont 10 % hors 2e pilier, charges théoriques à 5 % plafonnées à un tiers du revenu, 2e rang amorti en 15 ans ou avant la retraite ; à la retraite, pas de 2e rang.
 - Calcule en direct le prix maximum, le revenu nécessaire et les fonds propres nécessaires pour un prix donné.
 - Montre la structure du financement, les charges calculées par la banque et le coût réel par mois, et un graphique du taux d'effort selon le prix.
-- Exporte un résumé en PDF.
+- Exporte un résumé en PDF, ou les données de la simulation en JSON, à reprendre avec « Importer ».
 
 Les chiffres saisis restent dans le navigateur (`localStorage`). Rien n'est envoyé à un serveur.
 
