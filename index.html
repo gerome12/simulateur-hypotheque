@@ -432,11 +432,13 @@ header.top { justify-content: flex-end; }
   .wz-side h1 { font-size: 15px; }
   .wz-count { display: block; }
   .wz-steps, .wz-live { display: none; }
-  .wz-prog { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; }
+  .wz-prog { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; width: 100%; }   /* une barrette par étape, toute la largeur */
   .wz-prog button { height: 6px; padding: 0; border: 0; border-radius: 3px; background: var(--side-line); cursor: pointer; }
   .wz-prog button.done { background: color-mix(in srgb, var(--side-accent) 55%, transparent); }
   .wz-prog button.on { background: var(--side-accent); }
   .wz-main { padding: 18px 16px 110px; }
+  .top-actions { gap: 6px; }   /* téléphone : boutons plus compacts, sur une ligne */
+  .top-actions .btn:not(.icon) { padding: 6px 10px; font-size: 12.5px; }
   .wz-q { font-size: clamp(28px, 8vw, 36px); }
   .inputs .panel { padding: 16px 14px 8px; }
   .m-next { display: inline-block; padding: 9px 16px; font-size: 13px; }
