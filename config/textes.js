@@ -32,6 +32,37 @@ SIMU_CONFIG.textes = {
   // ---------- Bulles (i)
   aide: {
 
+    // Type d'achat : résidence principale
+    residencePrincipale: {
+      texte: "Logement que vous habiterez vous-même toute l'année : votre domicile.",
+      points: [
+        "Financement jusqu'à 80 % du prix ; au moins 20 % de fonds propres, dont 10 % hors 2e pilier.",
+        "Le 2e pilier et le 3e pilier A peuvent être retirés (versement anticipé) ou mis en gage.",
+        "À Genève, la Casatax peut réduire les frais d'achat.",
+      ],
+    },
+
+    // Type d'achat : résidence secondaire
+    residenceSecondaire: {
+      texte: "Logement que vous n'habitez pas toute l'année (vacances, pied-à-terre), en plus de votre logement actuel.",
+      points: [
+        "Financement plus bas : souvent 60 à 70 % du prix, avec un 1er rang vers 50 %. Ces limites se règlent dans « Hypothèses bancaires ».",
+        "Ni 2e pilier, ni 3e pilier A : la loi les réserve au logement que l'on habite. Seul le 3e pilier B (assurance) peut servir.",
+        "Le coût de votre logement actuel s'ajoute aux charges théoriques.",
+        "Pas de Casatax à Genève.",
+      ],
+    },
+
+    // Date de naissance (personne 1 et 2)
+    naissance: {
+      texte: "Sert à connaître l'âge de la personne la plus âgée, que la banque compare à l'âge de la retraite.",
+      points: [
+        "Le 2e rang doit être remboursé avant la retraite : s'il reste moins de 15 ans, l'amortissement est plus court, donc plus cher chaque année.",
+        "Si la personne la plus âgée a déjà l'âge de la retraite : pas de 2e rang, la banque ne prête que le 1er rang.",
+        "Sans date de naissance, aucune limite liée à l'âge n'est appliquée.",
+      ],
+    },
+
     // Entretien et frais accessoires
     maintPct: {
       texte: "Forfait que la banque ajoute aux charges pour l'entretien, les réparations et les frais du logement : chauffage, eau, assurance du bâtiment, taxes, charges PPE et fonds de rénovation.",
@@ -118,11 +149,13 @@ SIMU_CONFIG.textes = {
 
   // ---------- « Règles appliquées et limites du modèle » (bas de « Ma simulation »)
   regles: [
-    "Hypothèque max. 80 % du prix. 1er rang jusqu'à env. 2/3 du prix, sans amortissement obligatoire. 2e rang amorti linéairement en 15 ans, ou avant l'âge de la retraite si c'est plus tôt.",
-    "Charges théoriques = intérêts au taux théorique (5 %) + amortissement du 2e rang + entretien et frais (≈ 1 % du prix) + autres charges (leasing, pensions). Elles doivent rester sous 33 % du revenu brut retenu.",
+    "Hypothèque max. 80 % du prix. 1er rang jusqu'à env. 2/3 du prix, sans amortissement obligatoire. 2e rang amorti linéairement en 15 ans, ou avant l'âge de la retraite de la personne la plus âgée si c'est plus tôt.",
+    "Si la personne la plus âgée a atteint l'âge de la retraite : pas de 2e rang ni d'amortissement, l'hypothèque est limitée au 1er rang.",
+    "Revenu retenu = salaires bruts + part du bonus retenue + autres revenus + allocations familiales si elles sont comptées, moins le leasing et les autres charges fixes.",
+    "Charges théoriques = intérêts au taux théorique (5 %) + amortissement du 2e rang + entretien et frais (≈ 1 % du prix). Elles doivent rester sous 33 % du revenu retenu ; à moins de 1,5 point du plafond, le résultat est « À discuter ».",
     "Fonds propres : au moins 20 % du prix, dont 10 % de fonds propres durs (hors 2e pilier). Les frais d'achat (droits de mutation, notaire, registre foncier, cédule) s'ajoutent et ne sont pas financés.",
     "Les retraits de 2e et 3e pilier (versement anticipé) comptent en entier dans les fonds propres. L'impôt sur ces retraits est facturé à part et payé avec l'épargne, la donation ou la vente, qui doivent pouvoir le couvrir.",
-    "Résidence secondaire : ni 2e pilier, ni 3e pilier bancaire, ni mise en gage ; seul le 3e pilier B (assurance) peut servir, sans impôt.",
+    "Résidence secondaire : financement max. 70 % et 1er rang 50 % du prix par défaut ; le coût du logement actuel s'ajoute aux charges théoriques. Ni 2e pilier, ni 3e pilier A, ni mise en gage : seul le 3e pilier B (assurance) peut servir, sans impôt.",
     "Fonds propres durs : tout sauf le 2e pilier (épargne, donation, vente d'un bien et 3e pilier). Par défaut, tout est investi ; la structure du financement permet de choisir le montant pris de chaque source. Seuls l'épargne, la donation et la vente d'un bien peuvent rester non investies ; le reste des piliers n'est ni retiré ni imposé.",
     "La mise en gage du 2e ou 3e pilier ne compte pas comme fonds propres : elle garantit une part du 2e rang, qui n'a alors pas à être amortie.",
     "Les frais par canton et les montants d'allocations sont des ordres de grandeur à vérifier ; ils restent modifiables. Ce simulateur ne remplace pas une offre bancaire.",

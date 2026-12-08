@@ -60,8 +60,20 @@ select, button { font: inherit; }
 .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--surface); }
 .btn.primary:hover { filter: brightness(1.08); color: var(--surface); }
 body.cfg-open .wz-head, body.cfg-open .tabs, body.cfg-open .wz-nav { display: none !important; }
-/* Repères : sans « Réinitialiser » */
-body.cfg-open #reset { display: none !important; }
+/* Repères : sans « Réinitialiser » ni « Importer » */
+body.cfg-open #reset, body.cfg-open #import { display: none !important; }
+.dropzone { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; background: color-mix(in srgb, var(--bg) 80%, transparent); pointer-events: none; }
+.dropzone > div { padding: 28px 36px; border: 2px dashed var(--accent); border-radius: 16px; background: var(--surface); color: var(--ink); font-size: 16px; font-weight: 500; }
+.jdlg { border: 1px solid var(--line); border-radius: 14px; padding: 20px 22px; max-width: 420px; background: var(--surface); color: var(--ink); }
+.jdlg::backdrop { background: rgba(0, 0, 0, .35); }
+.jdlg h3 { margin: 0 0 8px; font-size: 17px; }
+.jdlg p { margin: 0 0 16px; line-height: 1.5; }
+.jdlg form { display: flex; justify-content: flex-end; }
+.exp-choice { display: grid; gap: 10px; margin-bottom: 16px; }
+.exp-opt { display: grid; gap: 3px; text-align: left; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; font: inherit; }
+.exp-opt:hover, .exp-opt:focus-visible { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.exp-opt b { font-size: 15px; }
+.exp-opt small { color: var(--muted); font-size: 12.5px; line-height: 1.4; }
 .btn.icon { display: inline-grid; place-items: center; padding: 6px; aspect-ratio: 1; }
 .btn.icon[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--surface); }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
@@ -175,6 +187,7 @@ body.cfg-open #reset { display: none !important; }
 .usage-choice .opt { display: flex; gap: 10px; align-items: flex-start; padding: 14px 16px; border: 1px solid var(--line); border-radius: 12px; cursor: pointer; }
 .usage-choice .opt:has(input:checked) { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
 .usage-choice .opt input { margin-top: 3px; accent-color: var(--accent); }
+.usage-choice .opt .info { margin-left: auto; }
 .usage-choice .opt b { display: block; font-size: 15px; }
 .usage-choice .opt small { display: block; margin-top: 4px; color: var(--muted); font-size: 12.5px; line-height: 1.4; }
 .vent > .fields { margin-top: 4px; }
@@ -480,7 +493,8 @@ header.top { justify-content: flex-end; }
     <div class="top-actions">
       <span class="example" id="exampleTag">Chiffres d'exemple</span>
       <select id="canton" class="canton"></select>
-      <button class="btn primary" id="export" type="button" hidden>Exporter en PDF</button>
+      <button class="btn" id="import" type="button">Importer</button><input type="file" id="importFile" accept=".json,application/json" hidden>
+      <button class="btn primary" id="export" type="button" aria-haspopup="dialog" hidden>Exporter</button>
       <button class="btn" id="reset" type="button">Réinitialiser</button>
       <button class="btn icon" id="t-simu" type="button" aria-controls="tab-simu" aria-pressed="true" aria-label="Ma simulation" title="Ma simulation"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg></button>
       <button class="btn icon" id="t-rates" type="button" aria-controls="tab-rates" aria-pressed="false" aria-label="Repères selon le prix" title="Repères selon le prix"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 16v-4"/><path d="M12 16V8"/><path d="M17 16v-7"/></svg></button>
@@ -522,9 +536,11 @@ header.top { justify-content: flex-end; }
       <section class="panel" id="usage">
         <h2>Type d'achat</h2>
         <div class="usage-choice" role="radiogroup" aria-label="Type d'achat">
-          <label class="opt"><input type="radio" name="usage" id="usage-main" value="main"><span><b>Résidence principale</b></span></label>
-          <label class="opt"><input type="radio" name="usage" id="usage-sec" value="sec"><span><b>Résidence secondaire</b></span></label>
+          <label class="opt"><input type="radio" name="usage" id="usage-main" value="main"><span><b>Résidence principale</b></span><button type="button" class="info" aria-expanded="false" aria-controls="info-usageMain" aria-label="Explication : résidence principale">i</button></label>
+          <label class="opt"><input type="radio" name="usage" id="usage-sec" value="sec"><span><b>Résidence secondaire</b></span><button type="button" class="info" aria-expanded="false" aria-controls="info-usageSec" aria-label="Explication : résidence secondaire">i</button></label>
         </div>
+        <div class="infobox" id="info-usageMain" hidden></div>
+        <div class="infobox" id="info-usageSec" hidden></div>
       </section>
       <details class="panel fold" id="menage" open>
         <summary>
@@ -703,6 +719,15 @@ header.top { justify-content: flex-end; }
 </main>
 </div>
 
+<div class="dropzone" id="dropzone" hidden><div>Déposez le fichier des données pour reprendre la simulation</div></div>
+<dialog class="jdlg" id="expdlg" aria-labelledby="expdlg-t"><h3 id="expdlg-t">Exporter</h3><p>Quel type de fichier ?</p>
+  <div class="exp-choice">
+    <button type="button" class="exp-opt" id="exp-pdf"><b>PDF</b><small>Rapport de la simulation, à lire ou à imprimer.</small></button>
+    <button type="button" class="exp-opt" id="exp-json"><b>Données de la simulation</b><small>Toutes les données saisies (fichier .json). Pour les reprendre : « Importer », ou déposez le fichier sur la page.</small></button>
+  </div>
+  <form method="dialog"><button class="btn" type="submit">Annuler</button></form></dialog>
+<dialog class="jdlg" id="jdlg" aria-labelledby="jdlg-t"><h3 id="jdlg-t"></h3><p id="jdlg-m"></p><form method="dialog"><button class="btn primary" type="submit">OK</button></form></dialog>
+
 <script>
 // Réglages lisibles dans le dossier config/ ; les valeurs écrites ici servent de repli si un fichier manque
 const CFG = window.SIMU_CONFIG || {};
@@ -719,6 +744,11 @@ document.querySelector(".brand h1").textContent = TXT.titre || "";
 if (TXT.titre) document.title = TXT.titre;
 document.querySelector(".brand .sub").innerHTML = TXT.sousTitre ? fmtTxt(TXT.sousTitre) : "";
 document.getElementById("info-loan").innerHTML = AIDE.hypothequeTotale || "";
+// Type d'achat : sans texte dans config/textes.js, pas de (i)
+for (const [k, id] of [["residencePrincipale", "usageMain"], ["residenceSecondaire", "usageSec"]]) {
+  document.getElementById("info-" + id).innerHTML = AIDE[k] || "";
+  if (!AIDE[k]) document.querySelector(`button.info[aria-controls="info-${id}"]`).remove();
+}
 const REGLES = Array.isArray(TXT.regles) ? TXT.regles : [];
 document.getElementById("rules-list").innerHTML = REGLES.map(r => `<li>${fmtTxt(r)}</li>`).join("");
 document.querySelector("details.rules").closest("section").hidden = !REGLES.length;
@@ -776,13 +806,13 @@ const F = {
     { id: "inc1", who: "Personne 1", label: "Salaire brut", min: 0, max: 400000, step: 1000, unit: "CHF" },
     { id: "bonus1", who: "Personne 1", label: "Bonus", min: 0, max: 150000, step: 1000, unit: "CHF" },
     { id: "oth1", who: "Personne 1", label: "Autre revenu", min: 0, max: 400000, step: 1000, unit: "CHF" },
-    { id: "birth1", who: "Personne 1", label: "Date de naissance", type: "date", dyn: true }
+    { id: "birth1", who: "Personne 1", label: "Date de naissance", type: "date", dyn: true, info: "naissance" }
   ],
   p2: [
     { id: "inc2", who: "Personne 2", label: "Salaire brut", min: 0, max: 400000, step: 1000, unit: "CHF" },
     { id: "bonus2", who: "Personne 2", label: "Bonus", min: 0, max: 150000, step: 1000, unit: "CHF" },
     { id: "oth2", who: "Personne 2", label: "Autre revenu", min: 0, max: 400000, step: 1000, unit: "CHF" },
-    { id: "birth2", who: "Personne 2", label: "Date de naissance", type: "date", dyn: true }
+    { id: "birth2", who: "Personne 2", label: "Date de naissance", type: "date", dyn: true, info: "naissance" }
   ],
   menage2: [
     { id: "bonusPct", label: "Part du bonus retenue", min: 0, max: 100, step: 5, unit: "%", hint: "Souvent la moyenne des 3 dernières années, partiellement." },
@@ -893,8 +923,9 @@ const fmtField = (f, v) => { const d = decimals(f.step); return d ? Number(v).to
 const INFO = AIDE;
 function fieldHTML(f) {
   if (f.type === "date") return `<div class="field" id="field-${f.id}">
-    <div class="frow"><label for="in-${f.id}">${f.label}</label><span class="ctl"><span class="num"><input id="in-${f.id}" type="date" max="${new Date().toISOString().slice(0, 10)}" min="1920-01-01"></span></span></div>
+    <div class="frow"><label for="in-${f.id}">${f.label}</label>${INFO[f.info || f.id] ? `<button type="button" class="info" aria-expanded="false" aria-controls="info-${f.id}" aria-label="Explication : ${f.label}">i</button>` : ""}<span class="ctl"><span class="num"><input id="in-${f.id}" type="date" max="${new Date().toISOString().slice(0, 10)}" min="1920-01-01"></span></span></div>
     <p class="hint" id="hint-${f.id}"></p>
+    ${INFO[f.info || f.id] ? `<div class="infobox" id="info-${f.id}" hidden>${INFO[f.info || f.id]}</div>` : ""}
   </div>`;
   return `<div class="field" id="field-${f.id}">
     <div class="frow"><label for="in-${f.id}">${f.color ? `<i class="sw" style="background:var(--c-${f.color})"></i>` : ""}${f.label.replace(/(\d)e /g,"$1<sup>e</sup> ").replace("1er", "1<sup>er</sup>")}${f.note ? ` <span class="inote">${f.note}</span>` : ""}</label>${INFO[f.info || f.id] ? `<button type="button" class="info" aria-expanded="false" aria-controls="info-${f.id}" aria-label="Explication : ${f.label}">i</button>` : ""}
@@ -1221,7 +1252,7 @@ function income(s) {
 const hasBirth = b => /^\d{4}-\d{2}-\d{2}$/.test(b || "");
 function amortYears(s) {
   // Sans date de naissance, pas de limite liée à la retraite
-  const oldest = Math.max(0, hasBirth(s.birth1) ? ageOf(s.birth1) : 0, s.inc2 > 0 && hasBirth(s.birth2) ? ageOf(s.birth2) : 0);
+  const oldest = Math.max(0, hasBirth(s.birth1) ? ageOf(s.birth1) : 0, !s.solo && hasBirth(s.birth2) ? ageOf(s.birth2) : 0);
   if (!oldest) return s.amortMax;
   return Math.max(1, Math.min(s.amortMax, s.retireAge - oldest));
 }
@@ -2105,8 +2136,16 @@ async function exportPdf() {
     btn.disabled = false;
   }
 }
-// « Exporter en PDF » : le PDF reprend le résultat
-$("export").addEventListener("click", () => { if (STEP !== WZ_N) goStep(WZ_N); exportPdf(); });
+// Fenêtres : un clic en dehors (sur le fond) les ferme
+document.querySelectorAll("dialog.jdlg").forEach(d => d.addEventListener("click", e => {
+  if (e.target !== d) return;
+  const r = d.getBoundingClientRect();
+  if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) d.close();
+}));
+// « Exporter » : une fenêtre propose le PDF ou les données (JSON)
+$("export").addEventListener("click", () => $("expdlg").showModal());
+$("exp-pdf").addEventListener("click", () => { $("expdlg").close(); if (STEP !== WZ_N) goStep(WZ_N); exportPdf(); });   // le PDF reprend le résultat
+$("exp-json").addEventListener("click", () => { $("expdlg").close(); exportJSON(); });
 // Dans claude.ai : téléchargement via la capacité downloads. Fichier ouvert seul : téléchargement direct.
 const STANDALONE = !(window.claude && window.claude.use);
 if (STANDALONE) { canExport = true; syncExport(); }
@@ -2116,6 +2155,145 @@ else window.claude.use("downloads").then(d => { DL = d; canExport = !!d; syncExp
 if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
   navigator.serviceWorker.register("sw.js").catch(() => {});
 }
+/* ---------- Export / import JSON ---------- */
+// Données saisies, rangées par thème (revenus > personne1 > nom…). « version » change quand la structure change :
+// l'import refuse une version qu'il ne connaît pas. Version 1 : structure ci-dessous.
+const JSON_FORMAT = "simulateur-hypotheque", JSON_VERSION = 1;
+// [chemin dans le JSON, clé de la simulation, type] ; types : n nombre, nn nombre ou null (null = tout), s texte, b oui/non
+const JSON_MAP = [
+  ...[1, 2].flatMap(p => [
+    [`revenus.personne${p}.nom`, "name" + p, "s"],
+    [`revenus.personne${p}.dateNaissance`, "birth" + p, "s"],
+    [`revenus.personne${p}.salaireBrut`, "inc" + p, "n"],
+    [`revenus.personne${p}.bonus`, "bonus" + p, "n"],
+    [`revenus.personne${p}.autreRevenu`, "oth" + p, "n"],
+    [`fondsPropres.personne${p}.epargne`, "cash" + p, "n"],
+    [`fondsPropres.personne${p}.donationAvanceHoirie`, "gift" + p, "n"],
+    [`fondsPropres.personne${p}.venteBienImmobilier`, "sale" + p, "n"],
+    [`fondsPropres.personne${p}.deuxiemePilier`, "lpp" + p, "n"],
+    [`fondsPropres.personne${p}.troisiemePilierBancaire`, "p3a" + p, "n"],
+    [`fondsPropres.personne${p}.troisiemePilierAssurance`, "ins" + p, "n"],
+    [`fondsPropres.personne${p}.impotRetraits.mode`, "taxMode" + p, "s"],
+    [`fondsPropres.personne${p}.impotRetraits.pct`, "taxPct" + p, "n"],
+    [`fondsPropres.personne${p}.impotRetraits.chf`, "taxChf" + p, "n"],
+  ]),
+  ["revenus.partBonusRetenuePct", "bonusPct", "n"],
+  ["revenus.cantonResidence", "cantonRes", "s"],
+  ["revenus.enfants.nombre", "kids", "n"],
+  ["revenus.enfants.compterAllocationsDansRevenu", "allocCount", "b"],
+  ["revenus.leasing.periode", "debtPer", "s"],
+  ["revenus.leasing.parAn", "debt", "n"],
+  ["revenus.leasing.parMois", "debtM", "n"],
+  ["revenus.residencePrincipale.periode", "resMainPer", "s"],
+  ["revenus.residencePrincipale.parMois", "resMain", "n"],
+  ["revenus.residencePrincipale.parAn", "resMainY", "n"],
+  ["fondsPropres.maries", "married", "b"],
+  ["fondsPropres.impotRetraits.mode", "taxMode", "s"],
+  ["fondsPropres.impotRetraits.pct", "taxPct", "n"],
+  ["fondsPropres.impotRetraits.chf", "taxChf", "n"],
+  ["fondsPropres.miseEnGage", "pledge", "n"],
+  ["fondsPropres.ventilation.epargneDonationVente", "vC", "nn"],
+  ["fondsPropres.ventilation.deuxiemePilier", "vL", "nn"],
+  ["fondsPropres.ventilation.troisiemePilier", "vT", "nn"],
+  ["bien.adresse", "address", "s"],
+  ["bien.canton", "canton", "s"],
+  ["bien.prix", "price", "n"],
+  ["bien.prixAuMaximum", "lockPrice", "b"],
+  ["bien.fraisAchat.mode", "feesMode", "s"],
+  ["bien.fraisAchat.pct", "feesPct", "n"],
+  ["bien.fraisAchat.chf", "feesChf", "n"],
+  ["bien.cedulesReprises", "cedReprise", "n"],
+  ["hypotheses.tauxTheoriquePct", "rate", "n"],
+  ["hypotheses.chargesMaxPct", "ratioMax", "n"],
+  ["hypotheses.entretienPct", "maintPct", "n"],
+  ["hypotheses.limitePremierRangPct", "rank1Pct", "n"],
+  ["hypotheses.financementMaxPct", "ltvMax", "n"],
+  ["hypotheses.residenceSecondaire.limitePremierRangPct", "rank1PctSec", "n"],
+  ["hypotheses.residenceSecondaire.financementMaxPct", "ltvMaxSec", "n"],
+  ["hypotheses.dureeAmortissementAns", "amortMax", "n"],
+  ["hypotheses.ageRetraite", "retireAge", "n"],
+  ["coutReel.tauxPct", "realRate", "n"],
+  ["coutReel.chargesMensuelles", "realCharges", "n"],
+  ["coutReel.chargesSelonForfaitBanque", "realChargesAuto", "b"],
+  ["coutReel.chargesMode", "realChargesMode", "s"],
+  ["coutReel.chargesPctPrix", "realChargesPct", "n"],
+  ["coutReel.loyerActuel", "rent", "n"],
+];
+const jGet = (o, path) => path.split(".").reduce((a, k) => a == null ? undefined : a[k], o);
+const jSet = (o, path, v) => { const ks = path.split("."), last = ks.pop(); ks.reduce((a, k) => a[k] ??= {}, o)[last] = v; };
+function exportJSON() {
+  const o = { format: JSON_FORMAT, version: JSON_VERSION, exporteLe: new Date().toISOString(),
+    achat: { type: S.secondary ? "residenceSecondaire" : "residencePrincipale" },
+    revenus: { deuxPersonnes: !S.solo } };
+  for (const [path, k] of JSON_MAP) jSet(o, path, S[k] ?? null);
+  // Allocations par enfant (CHF par mois), enfant 1 en premier
+  jSet(o, "revenus.enfants.allocationsMensuelles", Array.from({ length: S.kids }, (_, i) => S["ak" + (i + 1)] || 0));
+  // Personne seule : la 2e personne n'est pas exportée
+  if (S.solo) { delete o.revenus.personne2; delete o.fondsPropres.personne2; }
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(o, null, 2)], { type: "application/json" }));
+  // Nom du fichier : simulation-Nom1-Nom2-date.json (noms sans accents ni espaces ; les noms par défaut « Personne N » sont omis)
+  const slug = t => String(t || "").normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^A-Za-z0-9]+/g, "-").replace(/^-|-$/g, "");
+  const names = (S.solo ? [1] : [1, 2]).filter(p => S["name" + p] && S["name" + p] !== DEFAULTS["name" + p]).map(p => slug(S["name" + p])).filter(Boolean);
+  a.download = ["simulation", ...names, new Date().toISOString().slice(0, 10)].join("-") + ".json";
+  document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+function jsonAlert(title, msg) {
+  $("jdlg-t").textContent = title; $("jdlg-m").textContent = msg;
+  $("jdlg").showModal();
+}
+function importJSON(text) {
+  let o;
+  try { o = JSON.parse(text); } catch (e) { return jsonAlert("Fichier illisible", "Ce fichier n'est pas un JSON valide."); }
+  if (!o || o.format !== JSON_FORMAT) return jsonAlert("Fichier non reconnu", "Ce fichier n'est pas un export du simulateur hypothécaire.");
+  if (!Number.isInteger(o.version) || o.version < 1 || o.version > JSON_VERSION)
+    return jsonAlert("Version non supportée", `Ce fichier est en version ${o.version ?? "inconnue"}. Ce simulateur lit la version ${JSON_VERSION}. Rien n'a été importé.`);
+  const n = { ...DEFAULTS };
+  for (const [path, k, t] of JSON_MAP) {
+    const v = jGet(o, path);
+    if (v === undefined) continue;
+    if (t === "n" && Number.isFinite(+v) && v !== null && v !== "") n[k] = +v;
+    else if (t === "nn") n[k] = v === null ? null : Number.isFinite(+v) ? +v : n[k];
+    else if (t === "s" && typeof v === "string") n[k] = v;
+    else if (t === "b" && typeof v === "boolean") n[k] = v;
+  }
+  // Fichier antérieur au mode % des charges réelles : il donnait les charges en CHF
+  if (jGet(o, "coutReel.chargesMode") === undefined && jGet(o, "coutReel.chargesMensuelles") !== undefined) n.realChargesMode = "chf";
+  n.secondary = o.achat?.type === "residenceSecondaire";
+  n.solo = o.revenus?.deuxPersonnes === false;
+  n.p2saved = null;
+  if (!CANTONS[n.canton]) n.canton = DEFAULTS.canton;
+  if (!CANTONS[n.cantonRes]) n.cantonRes = DEFAULTS.cantonRes;
+  Object.assign(n, allocsOf(n.cantonRes));
+  (jGet(o, "revenus.enfants.allocationsMensuelles") || []).slice(0, ALLOC_N).forEach((v, i) => { if (Number.isFinite(+v)) n["ak" + (i + 1)] = +v; });
+  if (n.solo) P2_KEYS.forEach(k => { n[k] = 0; });
+  S = n; touched = true;
+  update();
+  jsonAlert("Simulation importée", `Les données du fichier (version ${o.version}) ont remplacé la simulation en cours.`);
+}
+// Import : bouton « Importer » (choix du fichier) ou fichier JSON déposé n'importe où sur la page
+const readJSONFile = f => {
+  if (!f) return;
+  if (!/\.json$/i.test(f.name) && f.type !== "application/json") return jsonAlert("Fichier non reconnu", "Choisissez un fichier .json exporté par le simulateur.");
+  f.text().then(importJSON, () => jsonAlert("Fichier illisible", "Le fichier n'a pas pu être lu."));
+};
+$("import").addEventListener("click", () => $("importFile").click());
+$("importFile").addEventListener("change", e => { readJSONFile(e.target.files[0]); e.target.value = ""; });
+{
+  const dz = $("dropzone");
+  let depth = 0;
+  const hasFile = e => [...(e.dataTransfer?.types || [])].includes("Files");
+  window.addEventListener("dragenter", e => { if (!hasFile(e)) return; e.preventDefault(); depth++; dz.hidden = false; });
+  window.addEventListener("dragover", e => { if (hasFile(e)) e.preventDefault(); });
+  window.addEventListener("dragleave", e => { if (!hasFile(e)) return; if (--depth <= 0) { depth = 0; dz.hidden = true; } });
+  window.addEventListener("drop", e => {
+    if (!hasFile(e)) return;
+    e.preventDefault(); depth = 0; dz.hidden = true;
+    readJSONFile(e.dataTransfer.files[0]);
+  });
+}
+
 /* ---------- Assistant par étapes ---------- */
 // Noms, questions et textes des étapes : config/textes.js (« etapes ») ; noms seuls en repli
 const WZ_ET = Array.isArray(TXT.etapes) ? TXT.etapes : [];
