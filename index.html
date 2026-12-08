@@ -60,11 +60,8 @@ select, button { font: inherit; }
 .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--surface); }
 .btn.primary:hover { filter: brightness(1.08); color: var(--surface); }
 body.cfg-open .wz-head, body.cfg-open .tabs, body.cfg-open .wz-nav { display: none !important; }
-/* Repères et réglages : ni choix du conseiller, ni « Réinitialiser » */
-body.cfg-open #conseiller, body.cfg-open #reset { display: none !important; }
-.seg.pal-seg { margin-left: 0; grid-auto-columns: auto; }
-.pal-mode-lead { margin: 14px 0 6px; font-weight: 500; }
-.seg.pal-seg button { width: auto; padding: 8px 14px; white-space: nowrap; font-size: 12.5px; }
+/* Repères : sans « Réinitialiser » */
+body.cfg-open #reset { display: none !important; }
 .btn.icon { display: inline-grid; place-items: center; padding: 6px; aspect-ratio: 1; }
 .btn.icon[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--surface); }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
@@ -181,7 +178,7 @@ body.cfg-open #conseiller, body.cfg-open #reset { display: none !important; }
 .usage-choice .opt b { display: block; font-size: 15px; }
 .usage-choice .opt small { display: block; margin-top: 4px; color: var(--muted); font-size: 12.5px; line-height: 1.4; }
 .vent > .fields { margin-top: 4px; }
-.apport-v { font-family: var(--font-data); font-weight: 500; font-size: 13.5px; font-variant-numeric: tabular-nums; color: var(--c-eq-ink, var(--c-eq)); }
+.apport-v { font-family: var(--font-data); font-weight: 500; font-size: 13.5px; font-variant-numeric: tabular-nums; color: var(--c-eq); }
 #field-p3a1, #field-p3a2 { border-top: 0; padding-top: 0; }
 #field-realCharges { border-top: 0; }   /* prend la place de #field-realChargesPct (en haut de la grille) quand les charges sont en CHF */
 /* Résidence secondaire : ni 2e pilier, ni 3e pilier bancaire (champs, impôt sur les retraits, mise en gage) ; seul le 3e pilier B (assurance) reste */
@@ -196,19 +193,6 @@ body.sec :is(#field-lpp1, #field-lpp2, #field-p3a1, #field-p3a2, #field-taxPct, 
 .ge-col b:last-of-type, .ge-col span:nth-last-of-type(1) { font-weight: 600; }
 .ge-detail .hint { grid-column: 1 / -1; }
 .linkbtn { border: 0; background: none; padding: 0; color: var(--accent); font: inherit; text-decoration: underline; cursor: pointer; }
-.brand-logo { height: 34px; width: auto; flex: none; }
-.theme-foot { margin: 8px 0 0; font-size: 12px; color: var(--muted); text-align: center; }
-.multi .gauge .mark, .multi .gauge .state { display: none; }
-.multi .gauge .fill { background: var(--accent); }
-.multi #g-ratio .fill { background: var(--jauge-charges, var(--accent)); }
-.multi #g-eq .fill { background: var(--jauge-fp, var(--accent)); }
-.banks { display: grid; gap: 0; }
-.banks h3 { margin: 4px 0 4px; font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
-.bank { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); }
-.bank-name { font-weight: 600; }
-.bank.own .bank-name small { font-weight: 400; color: var(--muted); margin-left: 6px; }
-.bank.own { background: var(--accent-soft); margin: 0 -10px; padding-inline: 10px; border-radius: 8px; border-top: 0; }
-.bank .pill { font-size: 13px; padding: 3px 10px 3px 8px; }
 .lg-info { display: inline-flex; align-items: center; gap: 6px; }
 .lg-info .info { width: 17px; height: 17px; font-size: 11px; }
 #info-loan { margin: 0 0 12px; }
@@ -330,32 +314,7 @@ details.rules ul { margin: 0 0 12px; padding-left: 18px; color: var(--muted); di
 .tabs button:hover { color: var(--ink); }
 .tabs button[aria-selected="true"] { color: var(--accent); border-bottom-color: var(--accent); }
 .rates { display: grid; gap: 16px; max-width: 900px; }
-#tab-config { max-width: 1100px; }
-.cfg th, .cfg td { white-space: nowrap; }
-.cfg-scroll .cfg th, .cfg-scroll .cfg td { padding-left: 16px; font-family: var(--font-data); }
-.cfg-scroll .cfg th { font-family: inherit; }
-.cfg-scroll .cfg td, .cfg-scroll .cfg th { text-align: right; }
-.cfg td.inh { color: var(--muted); opacity: .7; }
-/* Colonne du nom à part ; seule la zone de droite défile */
-.cfg-split { display: flex; align-items: flex-start; min-width: 0; }
-.cfg-fixed { flex: none; box-shadow: 1px 0 0 var(--line); }
-.cfg-fixed .cfg td, .cfg-fixed .cfg th { text-align: left !important; padding-right: 12px; }
-.cfg-scroll { flex: 1; min-width: 0; }
-/* Téléphone : colonne des noms limitée, noms longs raccourcis (« … »), pour laisser voir les valeurs */
-@media (max-width: 520px) {
-  .cfg-fixed .cfg td, .cfg-fixed .cfg th { max-width: 112px; overflow: hidden; text-overflow: ellipsis; }
-  .cfg-fixed .cfg small { display: none; }
-  .tabs button { padding: 10px 8px; font-size: 13px; }
-}
-.cfg-scroll .cfg { width: 100%; }
-.cfg th, .cfg td { height: 36px; box-sizing: border-box; vertical-align: middle; }
-.cfg tr.ref td { background: var(--accent-soft); }
-.cfg tr.ref td small { color: var(--muted); font-weight: 400; }
-.cfg-h { justify-content: flex-start !important; align-items: center !important; }
-.cfg-h .info { font-size: 12px; }
-#tab-config .infobox code { font-family: var(--font-data); font-size: 12.5px; }
-.cfg-files { margin: 0 0 12px; padding-left: 18px; display: grid; gap: 4px; font-size: 13.5px; }
-.cfg-files code { font-family: var(--font-data); font-size: 12.5px; }
+@media (max-width: 520px) { .tabs button { padding: 10px 8px; font-size: 13px; } }
 .gset { border: 1px solid var(--line); border-radius: 10px; padding: 0 12px; margin-bottom: 12px; }
 .gset > summary { list-style: none; cursor: pointer; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; padding: 10px 24px 10px 0; position: relative; font-size: 13.5px; font-weight: 600; }
 .gset > summary::-webkit-details-marker { display: none; }
@@ -371,7 +330,7 @@ details.rules ul { margin: 0 0 12px; padding-left: 18px; color: var(--muted); di
 .ctip dl { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; margin: 6px 0 0; }
 .ctip dt { color: var(--muted); } .ctip dd { margin: 0; font-family: var(--font-data); text-align: right; }
 .ctip .t-theo { color: var(--warn); font-weight: 600; } .ctip .t-real { color: var(--accent); font-weight: 600; }
-.ctip .t-eq { color: var(--c-eq-ink, var(--c-eq)); font-weight: 600; }
+.ctip .t-eq { color: var(--c-eq); font-weight: 600; }
 .mbar { display: none; }
 @media (max-width: 900px) {
   .mbar { display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 5; gap: 12px; justify-content: space-between; align-items: center;
@@ -397,7 +356,6 @@ body { padding: 0; }
 .wz-side .brand { flex-direction: column; align-items: flex-start; gap: 12px; }
 .wz-side h1 { font-size: 19px; line-height: 1.2; color: var(--side-ink); font-weight: 700; }
 .wz-side .sub { display: none; }
-.wz-side .brand-logo { height: 40px; padding: 0; background: none; border-radius: 0; }
 .wz-side .cross { width: 28px; height: 28px; }
 .wz-count { display: none; font: 500 12px var(--font-data); color: var(--side-muted); white-space: nowrap; }
 .wz-steps { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--side-line); }
@@ -444,7 +402,7 @@ header.top { justify-content: flex-end; }
 @media screen {
   /* Étapes de saisie : un seul bloc, sans son titre (repris en grand au-dessus) */
   body:not([data-step="7"]) .tabs, body:not([data-step="7"]) .summary, body:not([data-step="7"]) .details,
-  body:not([data-step="7"]) #tab-rates, body:not([data-step="7"]) #tab-config { display: none !important; }
+  body:not([data-step="7"]) #tab-rates { display: none !important; }
   body[data-step="7"] .inputs, body[data-step="7"] .mbar { display: none !important; }
   body[data-step="1"] .inputs > :not(#usage), body[data-step="2"] .inputs > :not(#menage), body[data-step="3"] .inputs > :not(#fonds),
   body[data-step="4"] .inputs > :not(#bien), body[data-step="5"] .inputs > :not(#hyp), body[data-step="6"] .inputs > :not(#reel) { display: none; }
@@ -459,8 +417,6 @@ header.top { justify-content: flex-end; }
   .wz-side { position: sticky; top: 0; z-index: 6; height: auto; overflow: visible; gap: 10px; padding: calc(10px + env(safe-area-inset-top, 0px)) 16px 12px; }
   .wz-side .brand { flex-direction: row; align-items: center; gap: 10px; }
   .wz-side h1 { font-size: 15px; }
-  .wz-side .brand:has(.brand-logo) h1 { display: none; }   /* le logo suffit sur téléphone */
-  .wz-side .brand-logo { height: 26px; }
   .wz-count { display: block; }
   .wz-steps, .wz-live { display: none; }
   .wz-prog { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; }
@@ -487,17 +443,7 @@ header.top { justify-content: flex-end; }
 (window.SIMU_CONFIG_FICHIERS || []).forEach(n => { if (/^[a-z0-9-]+$/.test(n)) document.write('<script src="config/' + n + '.js"><\/script>'); });
 </script>
 <script>
-// Thème appliqué avant l'affichage de la page : couleurs, polices, mode clair / foncé et icône d'onglet,
-// pour ne jamais voir le style d'origine au chargement. Le logo et le titre suivent plus bas.
-function applyMode(md) {
-  const r = document.documentElement;
-  if (md === "light" || md === "dark") { r.dataset.theme = md; r.style.colorScheme = md; }
-  else { delete r.dataset.theme; r.style.colorScheme = ""; }
-}
-try { applyMode(localStorage.getItem("simu-hypo-ch-v1-mode")); } catch (e) {}
-window.THEME_PAL = { VAR: null, COL: {} };
 {
-  const CFG = window.SIMU_CONFIG || {}, TH = CFG.theme;
   // Fichiers de config introuvables (souvent : index.html ouvert directement depuis le zip, sans l'extraire)
   if (!window.SIMU_CONFIG_FICHIERS) document.write(`<div role="alert" style="position:fixed;inset:0;z-index:100;display:grid;place-items:center;padding:24px;background:#F2F4F7;color:#15191E;font:16px/1.5 Arial,sans-serif">
     <div style="max-width:560px;padding:28px 32px;background:#fff;border:1px solid #DCE2E8;border-radius:14px">
@@ -505,40 +451,7 @@ window.THEME_PAL = { VAR: null, COL: {} };
       <p style="margin:0 0 10px">Les dossiers <b>config</b> et <b>assets</b> doivent se trouver à côté de <b>index.html</b>.</p>
       <p style="margin:0">Si vous l'avez ouvert depuis le fichier zip : fermez cette page, faites un clic droit sur le zip, choisissez <b>« Extraire tout… »</b>, puis ouvrez <b>index.html</b> dans le dossier extrait.</p>
     </div></div>`);
-  // Polices d'origine (Google) : chargées seulement si le thème n'a pas ses propres polices
-  if (!TH?.polices) document.head.insertAdjacentHTML("beforeend", '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..100,500..800&family=Instrument+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">');
-  if (TH) {
-    const vars = o => Object.entries(o || {}).map(([k, v]) => `--${k}: ${v};`).join(" ");
-    const fonts = (TH.polices?.titres ? `--font-display: ${TH.polices.titres};` : "") + (TH.polices?.texte ? ` --font-body: ${TH.polices.texte};` : "") + (TH.polices?.donnees ? ` --font-data: ${TH.polices.donnees};` : "");
-    // Variante de couleurs (theme.variantes) : choisie dans « Ma config », ou ?couleurs=B dans l'adresse
-    let pal = null;
-    try { pal = new URLSearchParams(location.search).get("couleurs") || localStorage.getItem("simu-hypo-ch-v1-couleurs"); } catch (e) {}
-    // Sans choix : la variante par défaut du thème (varianteParDefaut) ; « base » = couleurs de base du thème
-    pal = pal || TH.varianteParDefaut || null;
-    const VAR = pal && TH.variantes?.[pal];
-    const COL = { clair: { ...TH.couleurs?.clair, ...VAR?.clair }, sombre: TH.couleurs?.sombre && { ...TH.couleurs.sombre, ...VAR?.sombre } };
-    let css = `:root { ${vars(COL.clair)} ${fonts} }`;
-    if (COL.sombre) css += ` @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { ${vars(COL.sombre)} } } :root[data-theme="dark"] { ${vars(COL.sombre)} }`;
-    if (VAR?.css) css += " " + VAR.css;
-    // Feuilles de style de polices (un lien ou une liste) et fichiers de police déclarés directement
-    for (const l of [].concat(TH.polices?.lien || [])) document.head.insertAdjacentHTML("beforeend", `<link rel="stylesheet" href="${l}">`);
-    for (const f of TH.polices?.fichiers || []) {
-      // Police intégrée (config/polices.js) : lue aussi quand la page est ouverte depuis l'ordinateur
-      const emb = CFG.policesIntegrees?.[f.url];
-      const url = emb ? `data:font/${f.format === "truetype" ? "ttf" : "otf"};base64,${emb}` : f.url;
-      const src = [...(f.installee || []).map(n => `local("${n}")`), url && `url("${url}") format("${f.format || "woff2"}")`].filter(Boolean).join(", ");
-      css += ` @font-face { font-family: "${f.famille}"; src: ${src}; font-weight: ${f.poids || "100 900"}; font-style: ${f.style || "normal"}; font-display: swap; }`;
-    }
-    document.write(`<style>${css} ${TH.css || ""}</style>`);   // après la feuille de style de la page, pour l'emporter
-    if (TH.logoSvg || TH.logo) document.write("<style>.brand .cross { visibility: hidden; }</style>");   // logo du thème posé plus bas
-    window.THEME_PAL = { VAR, COL };
-    // Icône d'onglet du thème (une ou plusieurs tailles)
-    if (TH.favicon) document.querySelectorAll('link[rel="icon"], link[rel="apple-touch-icon"]').forEach(l => l.remove());   // remplace l'icône d'origine
-    for (const f of [].concat(TH.favicon || [])) {
-      const { href, sizes } = typeof f === "string" ? { href: f } : f;
-      document.head.insertAdjacentHTML("beforeend", `<link rel="icon" type="image/png" href="${href}"${sizes ? ` sizes="${sizes}"` : ""}>`);
-    }
-  }
+  document.head.insertAdjacentHTML("beforeend", '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..100,500..800&family=Instrument+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">');
 }
 </script>
 
@@ -566,14 +479,11 @@ window.THEME_PAL = { VAR: null, COL: {} };
     </div>
     <div class="top-actions">
       <span class="example" id="exampleTag">Chiffres d'exemple</span>
-      <label for="conseiller" class="sr">Conseiller</label>
-      <select id="conseiller" class="canton" hidden></select>
       <select id="canton" class="canton"></select>
       <button class="btn primary" id="export" type="button" hidden>Exporter en PDF</button>
       <button class="btn" id="reset" type="button">Réinitialiser</button>
       <button class="btn icon" id="t-simu" type="button" aria-controls="tab-simu" aria-pressed="true" aria-label="Ma simulation" title="Ma simulation"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg></button>
       <button class="btn icon" id="t-rates" type="button" aria-controls="tab-rates" aria-pressed="false" aria-label="Repères selon le prix" title="Repères selon le prix"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 16v-4"/><path d="M12 16V8"/><path d="M17 16v-7"/></svg></button>
-      <button class="btn icon" id="t-config" type="button" aria-controls="tab-config" aria-pressed="false" aria-label="Ma config" title="Ma config" hidden><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
     </div>
   </header>
 
@@ -604,7 +514,6 @@ window.THEME_PAL = { VAR: null, COL: {} };
           <div class="gauge" id="g-hard"><div class="gt"><span>Fonds propres durs (hors 2<sup>e</sup> pilier)</span><span class="state"></span></div><div class="gv"></div><div class="track"><div class="fill"></div><div class="mark"></div></div></div>
           <div class="gauge cashleft" id="g-cash"><div class="gt"><span>Fonds propres restants</span></div><div class="gv"></div><div class="track"><div class="fill"></div></div></div>
         </div>
-        <div class="banks" id="banks" hidden></div>
       </div>
     </div>
 
@@ -753,7 +662,6 @@ window.THEME_PAL = { VAR: null, COL: {} };
     <button type="button" class="pillbtn primary" id="wz-next"></button>
   </div>
 
-  <div class="rates" id="tab-config" hidden></div>
   <div class="rates" id="tab-rates" hidden>
     <section class="panel">
       <h2>Mensualités selon le prix <small>apport de 20 %</small></h2>
@@ -815,29 +723,6 @@ const REGLES = Array.isArray(TXT.regles) ? TXT.regles : [];
 document.getElementById("rules-list").innerHTML = REGLES.map(r => `<li>${fmtTxt(r)}</li>`).join("");
 document.querySelector("details.rules").closest("section").hidden = !REGLES.length;
 
-// Thème facultatif : couleurs, polices, logo et nom (section « theme » de la configuration)
-// Affichage clair / foncé choisi dans « Ma config » ; sinon, celui de l'appareil
-const TH = CFG.theme;
-if (TH) {
-  const { VAR, COL } = window.THEME_PAL;   // couleurs déjà appliquées au chargement (voir le début de la page)
-  // Une variante peut recolorer le logo de la page (logoCouleur), par exemple foncé sur une barre claire
-  const logoCol = VAR?.logoCouleur || TH.logoCouleur;
-  const logoSvgPage = TH.logoSvg && logoCol ? TH.logoSvg.replace(/fill:#[0-9a-f]{6}/gi, "fill:" + logoCol) : TH.logoSvg;
-  const logoSrc = logoSvgPage ? "data:image/svg+xml;charset=utf-8," + encodeURIComponent(logoSvgPage) : TH.logo;
-  if (logoSrc) document.querySelector(".brand .cross").outerHTML = `<img class="brand-logo" src="${logoSrc}" alt="${TH.nom || ""}">`;
-  // Logo recoloré pour la page claire : en thème sombre, on garde le logo d'origine (clair)
-  if (logoSrc && logoSvgPage !== TH.logoSvg && TH.logoSvg && COL.sombre) {
-    const dark = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(TH.logoSvg);
-    document.querySelector(".brand .brand-logo").insertAdjacentHTML("afterend", `<img class="brand-logo logo-dark" src="${dark}" alt="${TH.nom || ""}">`);
-    document.querySelector(".brand .brand-logo").classList.add("logo-light");
-    document.body.insertAdjacentHTML("beforeend", `<style>.brand-logo.logo-dark { display: none; }
-      @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .brand-logo.logo-light { display: none; } :root:not([data-theme="light"]) .brand-logo.logo-dark { display: block; } }
-      :root[data-theme="dark"] .brand-logo.logo-light { display: none; } :root[data-theme="dark"] .brand-logo.logo-dark { display: block; }</style>`);
-  }
-  if (TH.titre) { document.querySelector(".brand h1").textContent = TH.titre; document.title = TH.titre; }
-  if (TH.piedDePage) document.querySelector(".wrap").insertAdjacentHTML("beforeend", `<p class="theme-foot">${TH.piedDePage}</p>`);
-}
-
 const CANTONS = {
   GE: { label: "Genève",    fees: 5.0, alloc: 311 },
   VD: { label: "Vaud",      fees: 4.5, alloc: 322 },
@@ -864,8 +749,7 @@ const DEFAULTS = {
   gRate: 5, gReal: 1.6, gMin: 200000, gMax: 2000000, gFees: 5, eMin: 200000, eMax: 2000000,
   name1: "Personne 1", name2: "Personne 2",
   feesMode: "ge", feesChf: 60000, cedReprise: 0,
-  solo: false, p2saved: null,
-  conseiller: ""
+  solo: false, p2saved: null
 };
 if (CFG.cantons) { for (const k in CANTONS) delete CANTONS[k]; Object.assign(CANTONS, CFG.cantons); }
 Object.assign(DEFAULTS, CFG.valeursParDefaut || {}, CFG.hypothesesBancaires || {});
@@ -1279,7 +1163,7 @@ $("reset").addEventListener("click", () => {
   const keep = Object.fromEntries(RATE_KEYS.map(k => [k, TAB === "rates" ? DEFAULTS[k] : S[k]]));
   if (TAB === "rates") Object.assign(S, keep);
   // Simulation : les montants du client à 0, dates de naissance vides ; hypothèses, canton, allocations et impôt par défaut gardés
-  else { S = { ...DEFAULTS, ...keep, ...RESET_ZERO, conseiller: S.conseiller }; touched = true; }   // le conseiller choisi reste sélectionné ; tout est à 0, plus de chiffres d'exemple
+  else { S = { ...DEFAULTS, ...keep, ...RESET_ZERO }; touched = true; }   // tout est à 0, plus de chiffres d'exemple
   update();
 });
 
@@ -1505,8 +1389,6 @@ function required(s, m) {
 }
 
 /* ---------- Rendu ---------- */
-// Plusieurs banques (config.banques) : leurs critères remplacent les hypothèses bancaires affichées
-const BANKS = Array.isArray(CFG.banques) && CFG.banques.length ? CFG.banques : null;
 // Verdict d'une situation donnée (les hypothèses d'une banque appliquées aux chiffres saisis)
 function verdict(st) {
   st = eff(st);
@@ -1525,7 +1407,6 @@ function verdict(st) {
 }
 
 function gauge(id, val, limit, scaleMax, text, sub, state) {
-  if (BANKS) sub = "";   // les limites dépendent de chaque banque : seule la valeur est affichée
   const g = $(id);
   g.className = "gauge st-" + state;
   g.querySelector(".gv").innerHTML = text + (sub ? ` <small>${sub}</small>` : "");
@@ -1582,23 +1463,7 @@ function update(skip) {
   const wTax = Math.max(0, m.eq.taxCash || 0);
   $("k-eq").textContent = chf(m.apport + invFees + wTax);
   $("k-eq-d").textContent = `apport ${short(m.apport)} + frais ${short(invFees)}` + (wTax > 0 ? ` + impôt sur versement anticipé ${short(wTax)}` : "");
-  let banks = null;
-  if (BANKS) {
-    banks = BANKS.map(b => {
-      const { nom, ...hyp } = b;
-      return { nom, ...verdict({ ...S, ...hyp }) };
-    });
-    const n = st => banks.filter(b => b.status === st).length, tot = banks.length;
-    const gs = n("ok") ? "ok" : n("warn") ? "warn" : "bad";
-    const gl = n("ok") ? `OK chez ${n("ok")} banque${n("ok") > 1 ? "s" : ""} sur ${tot}` : n("warn") ? `À discuter (${n("warn")} sur ${tot})` : `Pas OK chez les ${tot} banques`;
-    for (const id of ["vpill", "m-pill"]) { $(id).className = "pill " + gs; $(id).textContent = id === "m-pill" ? `${n("ok")}/${tot} OK` : gl; }
-    const lab = { ok: "OK", warn: "À discuter", bad: "Pas OK" };
-    // Vos propres hypothèses bancaires (section réglable), en tête de liste ; elles ne comptent pas dans le résumé
-    banks.unshift({ nom: "Hypothèses bancaires", own: true, ...verdict(S) });
-    $("banks").innerHTML = `<h3>Selon les banques</h3>` + banks.map(b =>
-      `<div class="bank${b.own ? " own" : ""}"><span class="bank-name">${esc(b.nom)}${b.own ? " <small>vos réglages</small>" : ""}</span><span class="pill ${b.status}">${lab[b.status]}</span></div>`).join("");
-  }
-  LAST = { m, sol, req, reasons, status: BANKS ? (banks.some(b => !b.own && b.status === "ok") ? "ok" : banks.some(b => !b.own && b.status === "warn") ? "warn" : "bad") : status, label: BANKS ? $("vpill").textContent : label, banks };
+  LAST = { m, sol, req, reasons, status, label };
   $("casatax").hidden = S.canton !== "GE";
   // Simulation vide (après « Réinitialiser ») : pas de verdict tant que le prix ou les revenus manquent
   const miss = [S.price <= 0 && "le prix du bien", income(S) <= 0 && "vos revenus"].filter(Boolean);
@@ -1734,10 +1599,10 @@ function update(skip) {
   em.classList.toggle("bad", !okEq);
   // De gauche à droite : fonds propres, fonds propres manquants, 1er rang, 2e rang
   // La part du 2e rang garantie par la mise en gage apparaît hachurée, à la suite du 2e rang
-  const PLEDGE_BG = "repeating-linear-gradient(135deg, var(--c-r2) 0 5px, var(--c-pledge, var(--c-lpp)) 5px 9px)";
+  const PLEDGE_BG = "repeating-linear-gradient(135deg, var(--c-r2) 0 5px, var(--c-lpp) 5px 9px)";
   const order = ["Fonds propres", "Fonds propres manquants", "1er rang", "2e rang", "Mise en gage"];
   const bar = segs.flatMap(sg => sg[0] === "2e rang" && m.pledged > 0 ? [["2e rang", sg[1] - m.pledged, sg[2]], ["Mise en gage", m.pledged, PLEDGE_BG]] : [sg]);
-  $("stack").innerHTML = bar.sort((a, b) => order.indexOf(a[0]) - order.indexOf(b[0])).map(([n, v, c]) => `<div style="flex-basis:${v / m.P * 100}%;background:${c}${n === "Fonds propres" ? ";color:var(--c-eq-on, #fff)" : ""}" title="${n === "Mise en gage" ? "2e rang garanti par la mise en gage" : n} : ${chf(v)} · ${pc(v / m.P, 2)} du prix">${v / m.P > 0.09 ? pc(v / m.P, 0) : ""}</div>`).join("");
+  $("stack").innerHTML = bar.sort((a, b) => order.indexOf(a[0]) - order.indexOf(b[0])).map(([n, v, c]) => `<div style="flex-basis:${v / m.P * 100}%;background:${c}" title="${n === "Mise en gage" ? "2e rang garanti par la mise en gage" : n} : ${chf(v)} · ${pc(v / m.P, 2)} du prix">${v / m.P > 0.09 ? pc(v / m.P, 0) : ""}</div>`).join("");
   $("t-ltv").textContent = `hypothèque ${pc(m.ltv)} du prix`;
   const lg = [
     ...segs.map(([n, v, c]) => [n.replace(/(\d)(er|e) /, "$1<sup>$2</sup> "), v, c]),
@@ -1993,7 +1858,7 @@ function drawRates() {
   });
   lineChart("echart", {
     f: minEquity, yTitle: "Fonds propres minimum (CHF)", xMin: S.eMin, xMax: S.eMax,
-    series: [{ key: "total", color: "var(--c-eq-ink, var(--c-eq))", label: `total à apporter (20 % + frais ${S.gFees} %)` }],
+    series: [{ key: "total", color: "var(--c-eq)", label: `total à apporter (20 % + frais ${S.gFees} %)` }],
     tip: (P, e) => `<dt>20 % du prix</dt><dd>${chf(e.p20)}</dd><dt>Frais d'achat (${S.gFees} %)</dt><dd>${chf(e.fees)}</dd>`
       + `<dt class="t-eq">Total à apporter</dt><dd class="t-eq">${chf(e.total)}</dd>`
   });
@@ -2008,22 +1873,15 @@ const syncExport = () => { $("export").hidden = !canExport || TAB !== "simu"; };
 function showTab(id) {
   TAB = id;
   syncExport();
-  for (const t of ["simu", "rates", "config"]) $("tab-" + t).hidden = t !== id;
-  // Boutons en haut à droite : graphique (repères selon le prix) et engrenage (réglages)
+  for (const t of ["simu", "rates"]) $("tab-" + t).hidden = t !== id;
+  // Boutons en haut à droite : maison (simulation) et graphique (repères selon le prix)
   $("t-simu").setAttribute("aria-pressed", id === "simu");
   $("t-rates").setAttribute("aria-pressed", id === "rates");
-  $("t-config").setAttribute("aria-pressed", id === "config");
-  document.body.classList.toggle("cfg-open", id !== "simu");    // repères ou réglages seuls : sans titre ni navigation
+  document.body.classList.toggle("cfg-open", id !== "simu");    // repères seuls : sans titre ni navigation
   $("mbar").hidden = id !== "simu";
-  // En arrivant sur « Ma config », les explications (i) sont refermées
-  if (id === "config") $("tab-config").querySelectorAll(".infobox").forEach(box => {
-    box.hidden = true;
-    const btn = document.querySelector(`button.info[aria-controls="${box.id}"]`);
-    if (btn) btn.setAttribute("aria-expanded", "false");
-  });
   try { localStorage.setItem(KEY + "-tab", id); } catch (e) {}
 }
-// Graphique et engrenage : ouvrent les repères ou les réglages, depuis n'importe quelle étape ;
+// Graphique : ouvre les repères, depuis n'importe quelle étape ;
 // un second clic (ou un clic sur une étape) revient à l'étape où l'on était
 let VIEW_FROM = null;
 function toggleView(id) {
@@ -2038,7 +1896,6 @@ function toggleView(id) {
 $("t-rates").addEventListener("click", () => toggleView("rates"));
 // Maison : retour à la simulation, à l'étape où l'on était
 $("t-simu").addEventListener("click", () => { if (TAB !== "simu") toggleView(TAB); });
-$("t-config").addEventListener("click", () => toggleView("config"));
 
 /* ---------- Export PDF ---------- */
 let LAST = null, DL = null;
@@ -2051,51 +1908,12 @@ function loadJsPDF() {
     document.head.appendChild(s);
   });
 }
-// Police du PDF : celle du thème (theme.polices.pdf, fichiers TrueType normal et gras) si elle se charge, sinon Helvetica
-let PF = "helvetica";
-const PDF_FONT_DATA = {};
-async function pdfFont(doc) {
-  PF = "helvetica";
-  const P = CFG.theme?.polices?.pdf;
-  if (!P?.normal) return;
-  try {
-    for (const [style, url] of [["normal", P.normal], ["bold", P.gras || P.normal]]) {
-      if (!PDF_FONT_DATA[url] && CFG.policesIntegrees?.[url]) PDF_FONT_DATA[url] = CFG.policesIntegrees[url];   // intégrée : marche en local
-      if (!PDF_FONT_DATA[url]) {
-        const buf = new Uint8Array(await (await fetch(url)).arrayBuffer());
-        let bin = ""; for (let i = 0; i < buf.length; i += 0x8000) bin += String.fromCharCode(...buf.subarray(i, i + 0x8000));
-        PDF_FONT_DATA[url] = btoa(bin);
-      }
-      const file = url.split("/").pop();
-      doc.addFileToVFS(file, PDF_FONT_DATA[url]);
-      doc.addFont(file, P.nom || "theme", style);
-    }
-    PF = P.nom || "theme";
-  } catch (e) { PF = "helvetica"; }   // police absente ou illisible : Helvetica
-}
+const PF = "helvetica";
 // Texte compatible avec les polices standard du PDF
 const tx = s => String(s).replace(/[  ]/g, " ").replace(/[’‘]/g, "'").replace(/[–—]/g, "-").replace(/<[^>]+>/g, "");
 const chfT = v => tx(chf(v));
 
-// Logo SVG → image PNG pour le PDF ; retourne null si le navigateur refuse la conversion
-async function logoForPdf() {
-  if (!TH?.logoSvg) return null;
-  try {
-    const img = new Image();
-    img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(TH.logoSvg);
-    await img.decode();
-    const vb = (TH.logoSvg.match(/viewBox="([^"]+)"/) || [])[1]?.split(/[\s,]+/).map(Number) || [0, 0, 4, 1];
-    const ratio = vb[2] / vb[3], h = 160, w = Math.round(h * ratio), pad = 40;
-    const c = document.createElement("canvas");
-    c.width = w + pad * 2; c.height = h + pad * 2;
-    const ctx = c.getContext("2d");
-    ctx.fillStyle = TH.logoFond || "#1B1B1B"; ctx.fillRect(0, 0, c.width, c.height);
-    ctx.drawImage(img, pad, pad, w, h);
-    return { data: c.toDataURL("image/png"), ratio: c.width / c.height };
-  } catch (e) { return null; }
-}
-
-async function exportPdf(fiche = false) {
+async function exportPdf() {
   const btn = $("export"), old = btn.textContent;
   btn.disabled = true; btn.textContent = "Préparation…";
   try {
@@ -2112,19 +1930,15 @@ async function exportPdf(fiche = false) {
       return;
     }
     const { m, sol, req, reasons, status, label, keys } = LAST;
-    const DOC_TITLE = fiche ? "Fiche d'informations" : "Simulation d'achat immobilier";
+    const DOC_TITLE = "Simulation d'achat immobilier";
     const doc = new jsPDF({ unit: "mm", format: "a4", compress: true });
-    await pdfFont(doc);
     const L = 18, R = 192, INK = [21, 25, 30], MUTED = [91, 101, 112], LINE = [220, 225, 230];
-    // Couleurs de marque du thème (sable et anthracite pour Qlear) ; sans thème, le PDF garde ses couleurs
-    const rgbOf = h => { const x = h.replace("#", ""); return [0, 2, 4].map(i => parseInt(x.slice(i, i + 2), 16)); };
-    const BRAND = TH?.pdfCouleur ? rgbOf(TH.pdfCouleur) : null, DARK = TH?.logoFond ? rgbOf(TH.logoFond) : INK;
     let y = 18;
     const ensure = h => { if (y + h > 282) { doc.addPage(); y = 18; } };
     const section = title => {
       ensure(16); y += 5;
-      doc.setFont(PF, "bold"); doc.setFontSize(12); doc.setTextColor(...(BRAND ? DARK : INK)); doc.text(tx(title), L, y);
-      y += 2; doc.setDrawColor(...(BRAND || LINE)); doc.setLineWidth(BRAND ? 0.6 : 0.3); doc.line(L, y, R, y); y += 5;
+      doc.setFont(PF, "bold"); doc.setFontSize(12); doc.setTextColor(...INK); doc.text(tx(title), L, y);
+      y += 2; doc.setDrawColor(...LINE); doc.setLineWidth(0.3); doc.line(L, y, R, y); y += 5;
     };
     const row = (lab, val, bold, color) => {
       ensure(6);
@@ -2142,23 +1956,7 @@ async function exportPdf(fiche = false) {
     };
 
     // En-tête
-    const logo = await logoForPdf();
-    if (logo) {
-      // Thème : bandeau anthracite avec le logo, filet sable en dessous
-      doc.setFillColor(...DARK); doc.rect(0, 0, 210, 30, "F");
-      const lh = 14, lw = lh * logo.ratio;
-      doc.addImage(logo.data, "PNG", L - 3, 8, lw, lh);
-      doc.setFont(PF, "bold"); doc.setFontSize(17); doc.setTextColor(255, 255, 255);
-      doc.text(DOC_TITLE, R, 17.5, { align: "right" });
-      if (BRAND) { doc.setFillColor(...BRAND); doc.rect(0, 30, 210, 1.2, "F"); }
-      y = 32;
-    } else if (TH?.nom) {
-      // Thème : nom en couleur de marque à la place de la croix suisse
-      const hex = (TH.pdfCouleur || "#15191E").replace("#", ""), rgb = [0, 2, 4].map(i => parseInt(hex.slice(i, i + 2), 16));
-      doc.setFont(PF, "bold"); doc.setFontSize(18); doc.setTextColor(...rgb); doc.text(tx(TH.nom), L, y + 1);
-      const w = doc.getTextWidth(tx(TH.nom)) + 4;
-      doc.setTextColor(...INK); doc.text(DOC_TITLE, L + w, y + 1);
-    } else {
+    {
       doc.setFillColor(213, 43, 30); doc.rect(L, y - 6, 9, 9, "F");
       doc.setFillColor(255, 255, 255); doc.rect(L + 3.6, y - 4.6, 1.8, 6.2, "F"); doc.rect(L + 1.4, y - 2.4, 6.2, 1.8, "F");
       doc.setFont(PF, "bold"); doc.setFontSize(18); doc.setTextColor(...INK);
@@ -2166,11 +1964,7 @@ async function exportPdf(fiche = false) {
     }
     y += 8;
     para(`${new Date().toLocaleDateString("fr-CH", { day: "numeric", month: "long", year: "numeric" })} · Canton : ${CANTONS[S.canton].label}`);
-    const adv = ADVISORS.find(a => a.nom === S.conseiller);
-    if (adv) para(`Document préparé par ${[adv.nom, adv.fonction, adv.email, adv.telephone].filter(Boolean).join(" · ")}`, INK);
 
-    const multi = !!LAST.banks;
-    if (!fiche) {
     // Verdict
     y += 2; ensure(16);
     const vc = { ok: [30, 122, 76], warn: [168, 99, 0], bad: [179, 38, 30] }[status];
@@ -2179,8 +1973,7 @@ async function exportPdf(fiche = false) {
     doc.setFont(PF, "bold"); doc.setFontSize(13); doc.setTextColor(...vc); doc.text(label, L + 4, y + 8);
     doc.setTextColor(...INK); doc.text(`Prix ${chfT(m.P)}`, R - 4, y + 8, { align: "right" });
     y += 17;
-    // Avec des banques comparées, les raisons et limites dépendent de chaque banque : on ne les écrit pas (comme sur la page)
-    if (!multi) reasons.forEach(r => para("- " + r));
+    reasons.forEach(r => para("- " + r));
 
     section("En résumé");
     row("Revenu retenu par la banque", chfT(keys.inc) + " / an", true);
@@ -2193,9 +1986,8 @@ async function exportPdf(fiche = false) {
 
     section("Contrôles de la banque");
     row("Ratio d'effort théorique", tx(pc(m.ratio)));
-    row("Fonds propres totaux", tx(pc(m.eqPct)) + (multi ? "" : `  (min ${tx(pc(1 - eff(S).ltvMax / 100, 0))})`));
-    row("dont fonds propres durs", tx(pc(m.hardPct)) + (multi ? "" : "  (min 10 %)"));
-    }
+    row("Fonds propres totaux", tx(pc(m.eqPct)) + `  (min ${tx(pc(1 - eff(S).ltvMax / 100, 0))})`);
+    row("dont fonds propres durs", tx(pc(m.hardPct)) + "  (min 10 %)");
 
     section("Revenus");
     const persons = S.solo ? [1] : [1, 2];
@@ -2235,46 +2027,15 @@ async function exportPdf(fiche = false) {
       if (es > 0) row("Répartition de l'apport", `${S.name1} ${tx(pc(e1 / es, 0))} · ${S.name2} ${tx(pc(e2 / es, 0))}`);
     }
 
-    section(fiche ? "Le bien" : "Le bien et le financement");
+    section("Le bien et le financement");
     row("Type d'achat", S.secondary ? "Résidence secondaire" : "Résidence principale");
     if (S.address) row("Adresse du bien", S.address);
-    if (!fiche) row("Prix d'achat", chfT(m.P), true);   // la fiche les reprend dans le plan de financement
-    if (!fiche) row(`Frais d'achat${S.feesMode === "pct" ? ` (${S.feesPct} %)` : S.feesMode === "ge" ? ` (barème notaires GE${!S.secondary && m.P <= CASATAX ? ", Casatax" : ""})` : ""}`, chfT(m.fees));
-    if (fiche) {
-      // Plan de financement : coût, fonds propres investis par source, dette
-      row("Canton", CANTONS[S.canton]?.label || S.canton);
-      section("Plan de financement");
-      row("Prix d'achat", chfT(m.P));
-      row(`Frais d'achat${S.feesMode === "pct" ? ` (${S.feesPct} %)` : S.feesMode === "ge" ? ` (barème notaires GE${!S.secondary && m.P <= CASATAX ? ", Casatax" : ""})` : ""}`, chfT(m.fees));
-      row("Coût total", chfT(m.P + m.fees), true);
-      y += 2;
-      row("Fonds propres : épargne, donation, vente", chfT(m.eq.vC));
-      if (!S.secondary) {
-        row("Fonds propres : 2e pilier (retrait EPL)", chfT(m.eq.vL));
-        row("Fonds propres : 3e pilier", chfT(m.eq.vT));
-      } else row("Fonds propres : 3e pilier B (assurance)", chfT(m.eq.vT));
-      if (m.unused > 0) row("Non investi", "- " + chfT(m.unused));
-      row("Total des fonds propres investis", `${chfT(m.apport + Math.min(m.fees, Math.max(0, m.eq.total)))}  (apport ${tx(pc(m.eqPct))} du prix)`, true);
-      y += 2;
-      row("Dette : 1er rang", chfT(m.rank1));
-      if (!eff(S).retired) row("Dette : 2e rang", chfT(m.rank2) + (m.pledged > 0 ? `  (dont ${chfT(m.pledged)} garantis par mise en gage)` : ""));
-      if (m.eq.pledge) row("Mise en gage du 2e / 3e pilier", chfT(m.eq.pledge));
-      row("Total de la dette hypothécaire", `${chfT(m.loan)}  (${tx(pc(m.ltv))} du prix)`, true);
-      if (m.gap > 0) row("Fonds propres manquants", chfT(m.gap), true);
-      if (m.eq.tax) {
-        // Impôt sur les retraits : facturé à part, payé avec l'épargne restante (pas déduit des fonds propres)
-        y += 2;
-        row("Impôt estimé sur les retraits de 2e / 3e pilier, à payer avec l'épargne", chfT(m.eq.tax));
-        if (m.taxGap > 0) row("Épargne manquante pour payer cet impôt", chfT(m.taxGap), true);
-      }
-    }
-    if (!fiche) {
+    row("Prix d'achat", chfT(m.P), true);
+    row(`Frais d'achat${S.feesMode === "pct" ? ` (${S.feesPct} %)` : S.feesMode === "ge" ? ` (barème notaires GE${!S.secondary && m.P <= CASATAX ? ", Casatax" : ""})` : ""}`, chfT(m.fees));
     // Barre de financement
     ensure(14); y += 1;
-    // Mêmes couleurs que la barre de la page (thème clair de la variante choisie, le PDF étant sur fond blanc)
-    const PC = window.THEME_PAL.COL.clair || {}, pcol = (k, def) => PC[k] ? rgbOf(PC[k]) : def;
-    const bw = R - L, segs = [[m.apport, pcol("c-eq", [46, 125, 107]), "Fonds propres"], [m.rank1, pcol("c-r1", BRAND ? DARK : [31, 79, 134]), "1er rang"]];
-    if (!eff(S).retired) segs.push([m.rank2, pcol("c-r2", BRAND || [127, 163, 207]), "2e rang"]);
+    const bw = R - L, segs = [[m.apport, [46, 125, 107], "Fonds propres"], [m.rank1, [31, 79, 134], "1er rang"]];
+    if (!eff(S).retired) segs.push([m.rank2, [127, 163, 207], "2e rang"]);
     if (m.gap > 0) segs.push([m.gap, [179, 38, 30], "Fonds propres manquants"]);
     let x = L;
     segs.forEach(([v, c]) => { const w = v / m.P * bw; if (w > 0) { doc.setFillColor(...c); doc.rect(x, y, w, 6, "F"); x += w; } });
@@ -2284,9 +2045,7 @@ async function exportPdf(fiche = false) {
     row("Hypothèque totale", `${chfT(m.loan)}  (${tx(pc(m.ltv))} du prix)`, true);
     row("Amortissement du 2e rang", eff(S).retired ? "aucun (retraite, pas de 2e rang)" : `${m.years} ans`);
     if (m.pledged > 0) row("Part du 2e rang garantie par la mise en gage", chfT(m.pledged));
-    }
 
-    if (!fiche) {
     section("Charges");
     const realInt = m.loan * S.realRate / 100;
     const lines = [[`Intérêts (${S.rate} % banque / ${S.realRate} % réel)`, m.interest, realInt], ["Amortissement 2e rang", m.amort, m.amort], [`Entretien et frais (${S.maintPct} % / ${S.realChargesMode === "pct" ? S.realChargesPct + " %" : "réel"})`, m.maint, S.realCharges * 12]];
@@ -2304,16 +2063,10 @@ async function exportPdf(fiche = false) {
     crow("Total CHF", lines.reduce((s, l) => s + l[1], 0), lines.reduce((s, l) => s + l[2], 0), true);
     if (S.rent && !S.secondary) row("Loyer actuel", chfT(S.rent) + " / mois");
 
-    if (LAST.banks) {
-      section("Selon les banques");
-      const lab = { ok: "OK", warn: "À discuter", bad: "Pas OK" };
-      LAST.banks.forEach(b => row(b.nom, lab[b.status], b.status === "ok"));
-    } else {
-      section("Hypothèses");
-      row("Taux théorique / plafond des charges", `${S.rate} % / ${S.ratioMax} %`);
-      row(`Limite 1er rang / financement max.${S.secondary ? " (résidence secondaire)" : ""}`, `${eff(S).rank1Pct} % / ${eff(S).ltvMax} %`);
-      row("Âge de la retraite", `${S.retireAge} ans`);
-    }
+    section("Hypothèses");
+    row("Taux théorique / plafond des charges", `${S.rate} % / ${S.ratioMax} %`);
+    row(`Limite 1er rang / financement max.${S.secondary ? " (résidence secondaire)" : ""}`, `${eff(S).rank1Pct} % / ${eff(S).ltvMax} %`);
+    row("Âge de la retraite", `${S.retireAge} ans`);
 
     section("À discuter");
     row(`Prix maximum (limité par ${sol.by})`, chfT(sol.pMax), true);
@@ -2324,25 +2077,24 @@ async function exportPdf(fiche = false) {
       row("Fonds propres minimum (frais inclus)", `${chfT(req.reqTotal)}  (${dTx(m.eq.total - req.reqTotal)})`);
       row("Dont fonds propres durs minimum", `${chfT(req.reqHard)}  (${dTx(m.eq.hard - req.reqHard)})`);
     }
-    }
 
     y += 4;
     if (TXT.avertissementPdf) para(String(TXT.avertissementPdf).replace(/\*\*/g, ""), MUTED, 8.5);
-    // Pied de page sur chaque page : filet (sable avec un thème), nom et numéro de page
+    // Pied de page sur chaque page : filet, nom et numéro de page
     {
       const n = doc.getNumberOfPages();
       for (let i = 1; i <= n; i++) {
         doc.setPage(i);
-        doc.setDrawColor(...(BRAND || LINE)); doc.setLineWidth(0.4); doc.line(L, 288, R, 288);
+        doc.setDrawColor(...LINE); doc.setLineWidth(0.4); doc.line(L, 288, R, 288);
         doc.setFont(PF, "normal"); doc.setFontSize(8); doc.setTextColor(...MUTED);
-        doc.text(tx(TH?.nom || "Simulateur hypothécaire suisse"), L, 292);
+        doc.text("Simulateur hypothécaire suisse", L, 292);
         doc.text(`${i} / ${n}`, R, 292, { align: "right" });
       }
     }
 
     const slugN = t => String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^A-Za-z0-9]+/g, "-").replace(/^-|-$/g, "");
     const who = (S.solo ? [1] : [1, 2]).filter(p => S["name" + p] && S["name" + p] !== DEFAULTS["name" + p]).map(p => slugN(S["name" + p]));
-    const name = [fiche ? "fiche-informations" : "simulation-hypotheque", ...who, new Date().toISOString().slice(0, 10)].join("-") + ".pdf";
+    const name = ["simulation-hypotheque", ...who, new Date().toISOString().slice(0, 10)].join("-") + ".pdf";
     if (DL) await DL.save({ filename: name, data: doc.output("blob") });
     else doc.save(name);
     btn.textContent = old;
@@ -2353,93 +2105,13 @@ async function exportPdf(fiche = false) {
     btn.disabled = false;
   }
 }
-// Affichage clair / foncé : appliqué tout de suite et gardé sur l'appareil
-document.addEventListener("click", e => {
-  const b = e.target.closest("button[data-mode]"); if (!b) return;
-  const md = b.dataset.mode;
-  try { md ? localStorage.setItem("simu-hypo-ch-v1-mode", md) : localStorage.removeItem("simu-hypo-ch-v1-mode"); } catch (e) {}
-  applyMode(md);
-  document.querySelectorAll("button[data-mode]").forEach(x => x.setAttribute("aria-pressed", x.dataset.mode === md));
-  update();
-});
-// Variante de couleurs : rechargement de la page avec la palette choisie
-document.addEventListener("click", e => {
-  const b = e.target.closest("button[data-pal]"); if (!b) return;
-  // Le choix par défaut n'est pas enregistré : il suit le thème
-  try { b.dataset.pal === (TH.varianteParDefaut || "base") ? localStorage.removeItem("simu-hypo-ch-v1-couleurs") : localStorage.setItem("simu-hypo-ch-v1-couleurs", b.dataset.pal); } catch (e) {}
-  location.reload();
-});
 // « Exporter en PDF » : le PDF reprend le résultat
-$("export").addEventListener("click", () => { if (STEP !== WZ_N) goStep(WZ_N); exportPdf(false); });
+$("export").addEventListener("click", () => { if (STEP !== WZ_N) goStep(WZ_N); exportPdf(); });
 // Dans claude.ai : téléchargement via la capacité downloads. Fichier ouvert seul : téléchargement direct.
 const STANDALONE = !(window.claude && window.claude.use);
 if (STANDALONE) { canExport = true; syncExport(); }
 else window.claude.use("downloads").then(d => { DL = d; canExport = !!d; syncExport(); }).catch(() => {});
 
-if (BANKS) {
-  $("reasons").hidden = true;
-  $("hyp-lead").textContent = "Vos propres hypothèses : elles servent aux charges, au graphique du taux d'effort et à « À discuter », et figurent en tête de la liste des banques.";
-  $("banks").hidden = false;
-  document.querySelector(".verdict").classList.add("multi");
-  document.querySelector(".brand .sub").innerHTML = fmtTxt(`Votre projet comparé aux critères de ${BANKS.length} banques : fonds propres, 1er et 2e rang, charges théoriques.`);
-}
-// Conseillers (config.conseillers) : menu en haut à droite, nom repris dans le PDF
-const ADVISORS = Array.isArray(CFG.conseillers) ? CFG.conseillers : [];
-if (ADVISORS.length) {
-  const sel = $("conseiller");
-  sel.innerHTML = `<option value="">Conseiller…</option>` + ADVISORS.map(a => `<option value="${esc(a.nom)}">${esc(a.nom)}</option>`).join("");
-  sel.value = ADVISORS.some(a => a.nom === S.conseiller) ? S.conseiller : "";
-  sel.hidden = false;
-  sel.addEventListener("change", () => { S.conseiller = sel.value; update(); });
-}
-
-// Onglet « Ma config » : vue en lecture seule des banques et conseillers configurés (absent sans eux)
-if (BANKS || ADVISORS.length) {
-  // Titre de section avec un (i) qui indique le fichier à modifier
-  const head = (titre, id, texte) => `<h2 class="cfg-h">${titre} <button type="button" class="info" aria-controls="info-${id}" aria-expanded="false" aria-label="Où modifier : ${titre}">i</button></h2>
-    <div class="infobox" id="info-${id}" hidden>${texte}</div>`;
-  // Tableau en deux parties : colonne du nom fixe, autres colonnes dans une zone qui défile (barre de défilement sous cette zone seulement)
-  const splitTable = (heads, rows) => {
-    const part = (from, to) => `<table class="costs cfg"><thead><tr>${heads.slice(from, to).map(h => `<th>${h}</th>`).join("")}</tr></thead><tbody>`
-      + rows.map(r => `<tr class="${r.cls || ""}">${r.cells.slice(from, to).map((c, i) => `<td class="${(r.cellCls || [])[from + i] || ""}">${c}</td>`).join("")}</tr>`).join("")
-      + `</tbody></table>`;
-    return `<div class="cfg-split"><div class="cfg-fixed">${part(0, 1)}</div><div class="tablewrap cfg-scroll">${part(1)}</div></div>`;
-  };
-  const val = (v, u) => v === undefined || v === null || v === "" ? "–" : `${esc(String(v))}${u ? "&nbsp;" + u : ""}`;
-  let html = "";
-  if (BANKS) {
-    const cols = [["rate", "Taux théorique", "%"], ["ratioMax", "Charges max.", "%"], ["ltvMax", "Financement max.", "%"], ["rank1Pct", "Limite 1<sup>er</sup> rang", "%"], ["ltvMaxSec", "Fin. max. secondaire", "%"], ["rank1PctSec", "1<sup>er</sup> rang secondaire", "%"],
-      ["amortMax", "Amort. 2<sup>e</sup> rang", "ans"], ["maintPct", "Entretien", "%"], ["retireAge", "Retraite", "ans"]];
-    const row = (nom, b, ref) => ({ cls: ref ? "ref" : "", cells: [nom, ...cols.map(([k, , u]) => val(b[k] ?? DEFAULTS[k], u))],
-      cellCls: ["", ...cols.map(([k]) => !ref && b[k] === undefined ? "inh" : "")] });
-    html += `<section class="panel">${head("Banques comparées", "cfg-banques", "Pour ajouter, retirer ou modifier une banque : <code>config/banques.js</code>. Les valeurs de référence se changent dans <code>config/hypotheses-bancaires.js</code>.")}
-      <p class="lead">Critères utilisés pour le verdict de chaque banque. En gris : valeur reprise des hypothèses bancaires de référence, la banque ne la précise pas.</p>
-      ${splitTable(["Banque", ...cols.map(c => c[1])], [row("Hypothèses bancaires <small>(référence)</small>", DEFAULTS, true), ...BANKS.map(b => row(esc(b.nom), b, false))])}</section>`;
-  }
-  if (ADVISORS.length) {
-    html += `<section class="panel">${head("Conseillers", "cfg-conseillers", "Pour ajouter, retirer ou modifier un conseiller : <code>config/conseillers.js</code>.")}${splitTable(["Nom", "Fonction", "E-mail", "Téléphone"],
-      ADVISORS.map(a => ({ cells: [esc(a.nom), val(a.fonction), val(a.email), val(a.telephone)] })))}</section>`;
-  }
-  // Variantes de couleurs du thème, à comparer
-  if (TH?.variantes) {
-    let cur = null;
-    try { cur = localStorage.getItem("simu-hypo-ch-v1-couleurs"); } catch (e) {}
-    cur = cur || TH.varianteParDefaut || "base";
-    if (cur !== "base" && !TH.variantes[cur]) cur = "base";
-    const opts = [["base", TH.nomCouleurs || "Couleurs de base"], ...Object.entries(TH.variantes).map(([k, v]) => [k, v.nom || "Variante " + k])];
-    opts.sort((a, b) => a[1].localeCompare(b[1], "fr"));   // dans l'ordre des noms : A, puis B
-    html += `<section class="panel"><h2>Couleurs</h2><p class="lead">Variantes de la palette, pour comparer. Chacune a sa version claire et foncée. Les choix sont gardés sur cet appareil.</p>
-      <div class="seg pal-seg" role="group" aria-label="Variante de couleurs">${opts.map(([k, n]) => `<button type="button" data-pal="${esc(k)}" aria-pressed="${k === cur}">${esc(n)}</button>`).join("")}</div>
-      <p class="lead pal-mode-lead">Affichage</p>
-      <div class="seg pal-seg" role="group" aria-label="Affichage clair ou foncé">${[["", "Selon l'appareil"], ["light", "Clair"], ["dark", "Foncé"]].map(([k, n]) => `<button type="button" data-mode="${k}" aria-pressed="${k === (document.documentElement.dataset.theme || "")}">${n}</button>`).join("")}</div></section>`;
-  }
-  html += `<section class="panel"><h2>Fichiers de configuration</h2>
-    <p class="lead">Pour modifier ces réglages, éditez les fichiers ci-dessous dans le dossier du simulateur, puis rechargez la page.</p>
-    <ul class="cfg-files">${(window.SIMU_CONFIG_FICHIERS || []).map(n => `<li><code>config/${esc(n)}.js</code></li>`).join("")}</ul></section>`;
-  $("tab-config").innerHTML = html;
-  $("t-config").hidden = false;
-  try { if (localStorage.getItem(KEY + "-tab") === "config") showTab("config"); } catch (e) {}
-}
 // Application hors ligne : le service worker garde la page en cache (https ou localhost seulement)
 if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
   navigator.serviceWorker.register("sw.js").catch(() => {});

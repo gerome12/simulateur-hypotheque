@@ -35,9 +35,3 @@ window.SIMU_CONFIG_FICHIERS = [
   "textes"                  // textes explicatifs : titre, bulles (i), règles, avertissement du PDF
 ];
 
-// Fichiers facultatifs, à ajouter à la liste ci-dessus s'ils existent :
-//   "conseillers"   liste des conseillers : affiche un menu en haut à droite
-//                   et « Document préparé par … » dans le PDF.
-//                   Sans ce fichier, ni menu ni mention.
-//   "theme"         couleurs, polices, logo, favicon et PDF aux couleurs
-//                   d'une société. Sans ce fichier, design d'origine.

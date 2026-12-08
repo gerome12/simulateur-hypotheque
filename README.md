@@ -35,8 +35,6 @@ Les valeurs réglables sont dans le dossier [`config/`](config/), un fichier par
 - [`curseurs.js`](config/curseurs.js) : bornes des curseurs.
 - [`textes.js`](config/textes.js) : textes explicatifs (titre, bulles (i), règles appliquées, avertissement du PDF), en texte simple. C'est leur seule source : sans ce fichier, ces textes n'apparaissent pas.
 
-Si la configuration contient des banques ou des conseillers, un onglet « Ma config » les affiche en lecture seule.
-
 Modifiez un fichier en local ou directement sur GitHub, puis rechargez la page. Les nouvelles valeurs d'exemple ne remplacent pas les chiffres déjà saisis dans un navigateur : cliquez « Réinitialiser » pour les voir. Si un fichier manque, la page utilise ses propres valeurs par défaut.
 
 ## Avertissement

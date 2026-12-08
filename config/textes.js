@@ -14,7 +14,7 @@ window.SIMU_CONFIG = window.SIMU_CONFIG || {};
 
 SIMU_CONFIG.textes = {
 
-  // ---------- En-tête de la page (le thème peut remplacer le titre)
+  // ---------- En-tête de la page
   titre: "Simulateur hypothécaire suisse",
   sousTitre: "Règles usuelles des banques : 20 % de fonds propres dont 10 % hors 2e pilier, charges théoriques à 5 % max. un tiers du revenu, 2e rang amorti en 15 ans.",
 
