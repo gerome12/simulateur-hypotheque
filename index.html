@@ -1971,14 +1971,22 @@ async function exportPdf() {
       doc.setFont(PF, "bold"); doc.setFontSize(12); doc.setTextColor(...INK); doc.text(tx(title), L, y);
       y += 2; doc.setDrawColor(...LINE); doc.setLineWidth(0.3); doc.line(L, y, R, y); y += 5;
     };
+    let IND = 0;   // retrait des lignes sous le nom d'une personne
     const row = (lab, val, bold, color) => {
       ensure(6);
       // Pastille de couleur facultative devant le libellé (légende d'un graphique)
-      if (color) { doc.setFillColor(...color); doc.rect(L, y - 2.9, 3.4, 3.4, "F"); }
+      if (color) { doc.setFillColor(...color); doc.rect(L + IND, y - 2.9, 3.4, 3.4, "F"); }
       doc.setFont(PF, bold ? "bold" : "normal"); doc.setFontSize(10);
-      doc.setTextColor(...MUTED); doc.text(tx(lab), L + (color ? 5.5 : 0), y);
+      doc.setTextColor(...MUTED); doc.text(tx(lab), L + IND + (color ? 5.5 : 0), y);
       doc.setTextColor(...INK); doc.text(tx(val), R, y, { align: "right" });
       y += 5.5;
+    };
+    // Sous-titre dans une section : nom d'une personne, ou « Ensemble » ; les lignes qui suivent sont en retrait
+    // h : hauteur du bloc qui suit, pour ne pas le couper entre deux pages
+    const sub = (title, h = 14) => {
+      ensure(h); IND = 0; y += 1.5;
+      doc.setFont(PF, "bold"); doc.setFontSize(10.5); doc.setTextColor(...INK); doc.text(tx(title), L, y);
+      y += 5.5; IND = 4;
     };
     const para = (txt, color = MUTED, size = 9.5) => {
       doc.setFont(PF, "normal"); doc.setFontSize(size);
@@ -2020,43 +2028,57 @@ async function exportPdf() {
     row("Fonds propres totaux", tx(pc(m.eqPct)) + `  (min ${tx(pc(1 - eff(S).ltvMax / 100, 0))})`);
     row("dont fonds propres durs", tx(pc(m.hardPct)) + "  (min 10 %)");
 
+    // Revenus et fonds propres : groupés par personne (sous-titre au nom de chacun), puis ce qui est commun
+    const persons = S.solo ? [1] : [1, 2], duo = persons.length > 1;
+    const person = (p, rows) => { if (duo) sub(S["name" + p] || "Personne " + p, 9 + rows * 5.5); };
+    const together = rows => { if (duo) sub("Ensemble", 9 + rows * 5.5); };
+
     section("Revenus");
-    const persons = S.solo ? [1] : [1, 2];
     const hasBonus = persons.some(p => S["bonus" + p] > 0);
     persons.forEach(p => {
-      const age = ageOf(S["birth" + p]), naiss = S["birth" + p].split("-").reverse().join(".");
-      if (hasBonus) row(`${S["name" + p]} : salaire brut / bonus`, `${chfT(S["inc" + p])} / ${chfT(S["bonus" + p])}`);
-      else row(`${S["name" + p]} : salaire brut`, chfT(S["inc" + p]));
-      if (S["oth" + p]) row(`${S["name" + p]} : autre revenu`, chfT(S["oth" + p]));
-      if (hasBirth(S["birth" + p])) row(`${S["name" + p]} : date de naissance`, `${naiss} (${age} ans)`);
+      person(p, 4);
+      row("Salaire brut", chfT(S["inc" + p]) + " / an");
+      if (hasBonus) row("Bonus", chfT(S["bonus" + p]) + " / an");
+      if (S["oth" + p]) row("Autre revenu", chfT(S["oth" + p]) + " / an");
+      if (hasBirth(S["birth" + p])) row("Date de naissance", `${S["birth" + p].split("-").reverse().join(".")} (${ageOf(S["birth" + p])} ans)`);
     });
+    together(4);
     if (hasBonus) row("Part du bonus retenue", `${S.bonusPct} %`);
     if (S.kids) row("Canton de résidence (allocations)", CANTONS[S.cantonRes]?.label || S.cantonRes);
     row("Enfants / allocations", `${S.kids} · ${chfT(allocYear(S))} par an${S.allocCount ? " (comptées)" : " (non comptées)"}`);
     if (perY(S, "debt")) row("Leasing et charges fixes (déduits)", "- " + chfT(perY(S, "debt")) + " / an");
+    IND = 0;
     row("Revenu retenu par la banque", chfT(income(S)) + " / an", true);
 
     section("Fonds propres");
-    const eq = m.eq;
+    const eq = m.eq, fC = eq.C > 0 ? eq.vC / eq.C : 0, netSum = persons.reduce((a, p) => a + eq.per[p].net, 0);
     persons.forEach(p => {
-      const nm = S["name" + p];
-      if (S.secondary) row(`${nm} : épargne / 3e pilier B (assurance)`, `${chfT(S["cash" + p])} / ${chfT(S["ins" + p])}`);
-      else row(`${nm} : épargne / 2e pilier / 3e pilier`, `${chfT(S["cash" + p])} / ${chfT(S["lpp" + p])} / ${chfT(S["p3a" + p] + S["ins" + p])}`);
-      if (S["gift" + p]) row(`${nm} : donation / avance d'hoirie`, chfT(S["gift" + p]));
-      if (S["sale" + p]) row(`${nm} : vente d'un bien immobilier`, chfT(S["sale" + p]));
+      const o = eq.per[p];
+      person(p, 8);
+      row("Épargne", chfT(S["cash" + p]));
+      if (S["gift" + p]) row("Donation / avance d'hoirie", chfT(S["gift" + p]));
+      if (S["sale" + p]) row("Vente d'un bien immobilier", chfT(S["sale" + p]));
+      if (S.secondary) row("3e pilier B (assurance)", chfT(S["ins" + p]));
+      else {
+        row("2e pilier", chfT(S["lpp" + p]));
+        row("3e pilier", chfT(S["p3a" + p] + S["ins" + p]));
+      }
+      // Ce que la personne investit : épargne (donation, vente) et retraits de piliers ; l'impôt sur ses retraits
+      if (S.secondary) row("Investis : épargne / 3e pilier B", `${chfT(o.c * fC)} / ${chfT(o.wt)}`);
+      else row("Investis : épargne / 2e pilier / 3e pilier", `${chfT(o.c * fC)} / ${chfT(o.wl)} / ${chfT(o.wt)}`);
+      if (!S.secondary && o.tax > 0) row("Impôt estimé sur ses retraits", chfT(o.tax));
+      row("Total investi (frais d'achat compris)", chfT(o.net) + (duo && netSum > 0 ? `  (${tx(pc(o.net / netSum, 0))})` : ""), true);
     });
+    together(5);
     if (eq.pledge) row("Mise en gage du 2e / 3e pilier (non retirée)", chfT(eq.pledge));
     if (S.secondary) row("Investis : épargne / 3e pilier B (assurance)", `${chfT(eq.vC)} / ${chfT(eq.vT)}`);
-    else row("Investis : épargne / 2e pilier / 3e pilier",`${chfT(eq.vC)} / ${chfT(eq.vL)} / ${chfT(eq.vT)}`);
+    else row("Investis : épargne / 2e pilier / 3e pilier", `${chfT(eq.vC)} / ${chfT(eq.vL)} / ${chfT(eq.vT)}`);
     if (!S.secondary) row(`Impôt estimé sur retraits${eq.W > 0 ? ` (${tx(pc(eq.tax / eq.W))})` : ""}, payé avec l'épargne`, chfT(eq.tax));
     if (eq.taxGap > 0) row("Épargne manquante pour payer cet impôt", chfT(eq.taxGap), true);
     if (eq.unused) row("Non investis (épargne, donation, vente)", chfT(eq.unused));
+    IND = 0;
     row("Fonds propres totaux", chfT(eq.total), true);
     row("dont fonds propres durs", chfT(eq.hard));
-    if (!S.solo) {
-      const e1 = eq.per[1].net, e2 = eq.per[2].net, es = e1 + e2;
-      if (es > 0) row("Répartition de l'apport", `${S.name1} ${tx(pc(e1 / es, 0))} · ${S.name2} ${tx(pc(e2 / es, 0))}`);
-    }
 
     section("Le bien et le financement");
     row("Type d'achat", S.secondary ? "Résidence secondaire" : "Résidence principale");
