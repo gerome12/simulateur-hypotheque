@@ -18,6 +18,17 @@ SIMU_CONFIG.textes = {
   titre: "Simulateur hypothécaire suisse",
   sousTitre: "Règles usuelles des banques : 20 % de fonds propres dont 10 % hors 2e pilier, charges théoriques à 5 % max. un tiers du revenu, 2e rang amorti en 15 ans.",
 
+  // ---------- Assistant : une ligne par étape, dans l'ordre (nom dans la barre de gauche, question en grand, texte dessous)
+  etapes: [
+    { nom: "Type d'achat", question: "Pour quel usage achetez-vous ?" },
+    { nom: "Revenus", question: "Qui achète, et avec quels revenus ?", texte: "Revenus bruts annuels, 13e salaire compris. Le leasing et les autres charges fixes sont déduits du revenu." },
+    { nom: "Fonds propres", question: "De quels fonds propres disposez-vous ?" },
+    { nom: "Le bien", question: "Quel bien visez-vous ?", texte: "Prix d'achat, canton et frais d'achat (notaire, droits d'enregistrement, registre foncier)." },
+    { nom: "Hypothèses bancaires", question: "Comment la banque fait-elle le calcul ?", texte: "" },
+    { nom: "Coût réel", question: "Combien paierez-vous vraiment chaque mois ?", texte: "Le taux du marché sert au budget, pas au calcul de la banque." },
+    { nom: "Résultat", question: "Votre résultat", texte: "Recalculé en direct. Revenez à une étape pour changer un chiffre." },
+  ],
+
   // ---------- Bulles (i)
   aide: {
 
@@ -76,19 +87,9 @@ SIMU_CONFIG.textes = {
 
     // Âge de la retraite
     retireAge: {
-      texte: "Âge auquel la banque refait le contrôle des charges avec le revenu de retraite.",
+      texte: "Âge avant lequel le 2e rang doit être amorti, calculé sur l'âge de la personne la plus âgée.",
       points: [
         "65 ans pour les hommes comme pour les femmes depuis la réforme AVS 21 (relèvement progressif pour les femmes).",
-        "Il limite aussi la durée d'amortissement du 2e rang, calculée sur l'âge de la personne la plus âgée.",
-      ],
-    },
-
-    // Revenu à la retraite
-    retirePct: {
-      texte: "Revenu estimé à la retraite, en pourcentage des salaires actuels (sans bonus ni allocations).",
-      points: [
-        "60 % est une estimation prudente. AVS et 2e pilier donnent souvent 50 à 70 % du dernier salaire.",
-        "Pour un chiffre juste, utilisez vos certificats de prévoyance. Un retrait du 2e pilier pour l'achat réduit la rente future.",
       ],
     },
 
@@ -119,9 +120,11 @@ SIMU_CONFIG.textes = {
   regles: [
     "Hypothèque max. 80 % du prix. 1er rang jusqu'à env. 2/3 du prix, sans amortissement obligatoire. 2e rang amorti linéairement en 15 ans, ou avant l'âge de la retraite si c'est plus tôt.",
     "Charges théoriques = intérêts au taux théorique (5 %) + amortissement du 2e rang + entretien et frais (≈ 1 % du prix) + autres charges (leasing, pensions). Elles doivent rester sous 33 % du revenu brut retenu.",
-    "Fonds propres : au moins 20 % du prix, dont 10 % hors 2e pilier. Les frais d'achat (droits de mutation, notaire, registre foncier, cédule) s'ajoutent et ne sont pas financés.",
-    "Les retraits de 2e et 3e pilier sont imposés à part : le taux saisi est déduit du montant brut.",
-    "Tous les fonds propres disponibles servent à réduire l'hypothèque, sauf la réserve que vous gardez.",
+    "Fonds propres : au moins 20 % du prix, dont 10 % de fonds propres durs (hors 2e pilier). Les frais d'achat (droits de mutation, notaire, registre foncier, cédule) s'ajoutent et ne sont pas financés.",
+    "Les retraits de 2e et 3e pilier (versement anticipé) comptent en entier dans les fonds propres. L'impôt sur ces retraits est facturé à part et payé avec l'épargne, la donation ou la vente, qui doivent pouvoir le couvrir.",
+    "Résidence secondaire : ni 2e pilier, ni 3e pilier bancaire, ni mise en gage ; seul le 3e pilier B (assurance) peut servir, sans impôt.",
+    "Fonds propres durs : tout sauf le 2e pilier (épargne, donation, vente d'un bien et 3e pilier). Par défaut, tout est investi ; la structure du financement permet de choisir le montant pris de chaque source. Seuls l'épargne, la donation et la vente d'un bien peuvent rester non investies ; le reste des piliers n'est ni retiré ni imposé.",
+    "La mise en gage du 2e ou 3e pilier ne compte pas comme fonds propres : elle garantit une part du 2e rang, qui n'a alors pas à être amortie.",
     "Les frais par canton et les montants d'allocations sont des ordres de grandeur à vérifier ; ils restent modifiables. Ce simulateur ne remplace pas une offre bancaire.",
   ],
 
