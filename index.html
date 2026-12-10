@@ -1385,13 +1385,10 @@ function equity(s) {
   return { C, L, T, pledge, pL, pT, vC, vL, vT, W, tax, taxCash, taxGap, per, hard, lpp, p3, total: hard + lpp, unused: C - taxCash - vC };
 }
 // Ce que les personnes ont : tout ce qui n'est pas mis en gage est compté retiré, l'impôt gardé sur l'épargne ; la part
-// mise en gage est comptée sans impôt (elle reste dans le pilier). L'impôt garde le taux des retraits prévus : un impôt saisi en CHF
-// est ramené en % de ce qui est réellement retiré, pour que % et CHF donnent le même total.
+// mise en gage est comptée sans impôt (elle reste dans le pilier). Impôt en % : appliqué à tout ce qui est retiré ;
+// impôt en CHF : le montant saisi, tel quel (au plus le montant retiré), comme dans la structure du financement.
 function availEquity(s) {
-  const eq = model(s, s.price).eq, a = allIn(s);
-  const rate = (t, w, all) => w > 0 ? t / w * 100 : all > 0 ? t / all * 100 : 0;
-  if (s.taxMode === "chf") { a.taxMode = "pct"; a.taxPct = rate(eq.tax, eq.W, eq.L + eq.T); }
-  for (const p of [1, 2]) if (taxModeOf(s, p) === "chf") { a["taxMode" + p] = "pct"; a["taxPct" + p] = rate(eq.per[p].tax, eq.per[p].w, eq.per[p].l + eq.per[p].t); }
+  const a = allIn(s);
   const av = equity(a);
   // Part mise en gage, ajoutée sans impôt (répartie selon les avoirs de chacun)
   if (av.pledge > 0) {
